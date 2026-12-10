@@ -9,5 +9,8 @@ User=@USER@
 WorkingDirectory=@REPO@
 ExecStart=@REPO@/.venv/bin/python harvest.py
 Nice=10
+# przy braku RAM jądro zabija najpierw to pobieranie (ponowi się za godzinę), a nie Solr
+OOMScoreAdjust=900
+MemoryMax=600M
 NoNewPrivileges=true
 PrivateTmp=true

@@ -43,12 +43,11 @@ def extract(texts, phrases=None):
                 text = rx.sub(" ", text)
         names.append(found)
         cleaned.append(text)
-    docs = list(nlp().pipe(cleaned, batch_size=32))
-
     # EditTree w spaCy myli się sporadycznie („obwodnicy” → „obwodnika”) i nie lematyzuje słów z wielkiej
     # litery na początku zdania („Wykonawcy”): każda forma bierze lemat najczęstszy w tym samym korpusie.
+    # Dwa przebiegi spaCy zamiast trzymania wszystkich Doc w pamięci: przy pełnych tekstach to setki MB.
     votes = defaultdict(Counter)
-    for doc in docs:
+    for doc in nlp().pipe(cleaned, batch_size=8):
         for t in doc:
             if t.pos_ in ("NOUN", "ADJ") and t.lemma_ != t.text:
                 votes[t.text.lower()][t.lemma_.lower()] += 1
@@ -62,7 +61,7 @@ def extract(texts, phrases=None):
         return ph["lematy"].get(lem, lem)
 
     out = []
-    for doc, found in zip(docs, names):
+    for doc, found in zip(nlp().pipe(cleaned, batch_size=8), names):
         items, used = set(found), set()
         for t in doc:  # najpierw frazy rzeczownik + przymiotnik, żeby nie liczyć ich słów osobno
             if t.pos_ != "ADJ":
