@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Schemat newsów z kanału RSS Rynku Infrastruktury. Opis pól: docs/decyzje.md. -->
+<schema name="rynek" version="1.7">
+  <uniqueKey>id</uniqueKey>
+
+  <field name="id" type="string" required="true"/>
+  <field name="_version_" type="plong" indexed="false" stored="false"/>
+
+  <field name="tytul" type="text_pl"/>
+  <field name="lead" type="text_pl"/>
+  <field name="tresc" type="text_pl"/>
+  <field name="link" type="string" indexed="false"/>
+  <field name="data" type="pdate"/>
+  <field name="kategoria" type="string"/>
+  <field name="tagi" type="string" multiValued="true"/>
+  <field name="geotagi" type="string" multiValued="true"/>
+  <field name="zrodlo" type="string"/>
+  <field name="pobrano" type="pdate"/>
+
+  <!-- Gotowe transakcje (zbiory słów) z dwóch wariantów tekstu. -->
+  <field name="elementy_lead" type="string" multiValued="true"/>
+  <field name="elementy_tresc" type="string" multiValued="true"/>
+
+  <!-- Wyszukiwanie pełnotekstowe po wszystkim naraz; podświetlanie idzie po polach źródłowych. -->
+  <field name="tekst_pl" type="text_pl" stored="false" multiValued="true"/>
+  <copyField source="tytul" dest="tekst_pl"/>
+  <copyField source="lead" dest="tekst_pl"/>
+  <copyField source="tresc" dest="tekst_pl"/>
+
+  <fieldType name="string" class="solr.StrField" sortMissingLast="true" docValues="true"/>
+  <fieldType name="plong" class="solr.LongPointField" docValues="true"/>
+  <fieldType name="pdate" class="solr.DatePointField" docValues="true"/>
+
+  <!-- Polski: Morfologik (moduł analysis-extras) sprowadza słowa do form podstawowych. -->
+  <fieldType name="text_pl" class="solr.TextField" positionIncrementGap="100">
+    <analyzer>
+      <tokenizer name="standard"/>
+      <filter name="morfologik"/>
+      <filter name="lowercase"/>
+      <filter name="removeDuplicates"/>
+    </analyzer>
+  </fieldType>
+</schema>

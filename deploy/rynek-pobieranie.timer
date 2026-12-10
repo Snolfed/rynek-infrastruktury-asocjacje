@@ -1,0 +1,11 @@
+[Unit]
+Description=Pobieranie RSS Rynku Infrastruktury co godzinę
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=300
+# Nadrabia przebieg, który wypadł, gdy komputer był wyłączony.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

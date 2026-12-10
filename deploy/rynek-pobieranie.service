@@ -1,0 +1,13 @@
+[Unit]
+Description=Rynek Infrastruktury: nowe newsy z RSS do Solr
+Wants=solr.service network-online.target
+After=solr.service network-online.target
+
+[Service]
+Type=oneshot
+User=@USER@
+WorkingDirectory=@REPO@
+ExecStart=@REPO@/.venv/bin/python harvest.py
+Nice=10
+NoNewPrivileges=true
+PrivateTmp=true
