@@ -7,6 +7,7 @@
 import json
 import sys
 import time
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -87,11 +88,15 @@ def harvest_rss(solr, client, logs=LOGS, sleep=time.sleep):
             state = {"etag": r.headers.get("ETag"), "last_modified": r.headers.get("Last-Modified")}
             state_path.write_text(json.dumps(state))
         entry["w_solr"] = solr.count()
-    except (httpx.HTTPError, SolrError, ValueError) as e:
+    except (httpx.HTTPError, SolrError, ValueError, ET.ParseError) as e:
         entry["blad"] = f"{type(e).__name__}: {e}"
+    append_log(logs, entry)
+    return entry
+
+
+def append_log(logs, entry):
     with open(logs / "pobrania.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
-    return entry
 
 
 def main(argv):
