@@ -81,12 +81,14 @@ class Solr:
             self._check(self.http.post(f"{self.url}/{self.collection}/update",
                                        params={"commit": "true"}, json=docs))
 
-    def all_docs(self, fl, q="*:*"):
-        """Wszystkie newsy (kilka tysięcy mieści się w jednym zapytaniu)."""
+    def select(self, params):
+        """Zapytanie /select; wartość listowa daje powtórzony parametr (np. kilka fq)."""
+        return self._check(self.http.post(f"{self.url}/{self.collection}/select", data={"wt": "json", **params}))
+
+    def all_docs(self, fl, q="*:*", **params):
+        """Wszystkie pasujące newsy (kilka tysięcy mieści się w jednym zapytaniu)."""
         n = self.count()
-        r = self._check(self.http.post(f"{self.url}/{self.collection}/select", data={
-            "q": q, "fl": fl, "rows": max(n, 1), "sort": "data asc", "wt": "json"}))
-        return r["response"]["docs"]
+        return self.select({"q": q, "fl": fl, "rows": max(n, 1), "sort": "data asc", **params})["response"]["docs"]
 
     def count(self):
         r = self._check(self.http.get(f"{self.url}/{self.collection}/select",

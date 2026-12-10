@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Asocjacje słów</title>
+  <script>
+    // motyw ustawiany przed wczytaniem CSS, żeby nie mignął zły kolor
+    (function () {
+      var m = "auto";
+      try { m = localStorage.getItem("asocjacje-theme") || "auto"; } catch (e) {}
+      m = new URLSearchParams(location.search).get("theme") || m;
+      var dark = m === "dark" || (m === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+</head>
+<body>
+  <header class="top glass">
+    <i data-icon="graph" data-size="22"></i>
+    <div class="title">
+      <h1>Asocjacje słów</h1>
+      <p>Rynek Infrastruktury · kanał RSS</p>
+    </div>
+    <button class="source-chip" id="status-chip" title="Stan danych, szczegóły w zakładce Dane">…</button>
+    <button class="icon-btn" id="theme-btn"><i data-icon="auto"></i></button>
+  </header>
+
+  <!-- ===== lewy panel: skąd dane, które newsy, jakie progi ===== -->
+  <aside class="filters glass" aria-label="Dane i progi">
+    <form id="filters" autocomplete="off">
+      <div class="field" role="group" aria-labelledby="src-label">
+        <span id="src-label">Źródło</span>
+        <div class="segmented" data-name="zrodlo">
+          <button type="button" data-value="solr" aria-pressed="true">Solr</button>
+          <button type="button" data-value="plik" aria-pressed="false">Plik</button>
+        </div>
+      </div>
+      <div class="field" role="group" aria-labelledby="pole-label">
+        <span id="pole-label">Słowa z</span>
+        <div class="segmented" data-name="pole">
+          <button type="button" data-value="lead" aria-pressed="true">Tytuł i lead</button>
+          <button type="button" data-value="tresc" aria-pressed="false">Pełny tekst</button>
+        </div>
+      </div>
+
+      <h2>Które newsy</h2>
+      <label class="field"><span>Szukaj w tekście</span>
+        <input type="search" name="q" placeholder="np. tramwaj, Rail Baltica" maxlength="200">
+      </label>
+      <fieldset class="field cats">
+        <legend>Kategorie</legend>
+        <div id="cats" class="cat-list"><span class="hint">Wczytuję…</span></div>
+      </fieldset>
+      <div class="pair">
+        <label class="field"><span>Od</span><input type="date" name="od"></label>
+        <label class="field"><span>Do</span><input type="date" name="do"></label>
+      </div>
+      <label class="field"><span>Kanał</span>
+        <select name="kanal">
+          <option value="">Wszystkie</option>
+          <option value="rss">Bieżący RSS</option>
+          <option value="wayback">Kopie z Wayback</option>
+        </select>
+      </label>
+
+      <h2>Progi Apriori</h2>
+      <label class="field range"><span>Wsparcie min. <output id="sup-out"></output></span>
+        <input type="range" name="min_support" min="0.005" max="0.2" step="0.005" value="0.02">
+      </label>
+      <label class="field range"><span>Ufność min. <output id="conf-out"></output></span>
+        <input type="range" name="min_confidence" min="0.05" max="1" step="0.05" value="0.5">
+      </label>
+      <label class="field range"><span>Maks. długość zbioru <output id="len-out"></output></span>
+        <input type="range" name="max_length" min="2" max="5" step="1" value="3">
+      </label>
+      <button type="button" class="btn plain" id="reset-btn">Przywróć domyślne</button>
+    </form>
+    <p class="summary" id="summary" aria-live="polite"></p>
+  </aside>
+
+  <!-- ===== środek: widoki ===== -->
+  <main class="stage glass">
+    <nav class="tabs" role="tablist" aria-label="Widoki">
+      <button role="tab" id="t-graf" aria-controls="v-graf" aria-selected="true"><i data-icon="graph" data-size="16"></i>Graf</button>
+      <button role="tab" id="t-wykres" aria-controls="v-wykres" aria-selected="false" tabindex="-1"><i data-icon="scatter" data-size="16"></i>Wykres</button>
+      <button role="tab" id="t-reguly" aria-controls="v-reguly" aria-selected="false" tabindex="-1"><i data-icon="table" data-size="16"></i>Reguły</button>
+      <button role="tab" id="t-kroki" aria-controls="v-kroki" aria-selected="false" tabindex="-1"><i data-icon="layers" data-size="16"></i>Apriori krok po kroku</button>
+      <button role="tab" id="t-dane" aria-controls="v-dane" aria-selected="false" tabindex="-1"><i data-icon="data" data-size="16"></i>Dane</button>
+    </nav>
+
+    <div class="note" id="note" role="status" hidden></div>
+
+    <section class="view" id="v-graf" role="tabpanel" aria-labelledby="t-graf">
+      <div class="toolbar">
+        <label class="field range inline"><span>Reguł w grafie <output id="topn-out">30</output></span>
+          <input type="range" id="topn" min="5" max="100" step="5" value="30">
+        </label>
+        <button class="chip" id="hood-chip" hidden></button>
+        <div class="spacer"></div>
+        <div class="legend" aria-hidden="true">
+          <span><i class="dot-s"></i><i class="dot-l"></i>wsparcie słowa</span>
+          <span><i class="thin"></i><i class="thick"></i>ufność</span>
+          <span>lift <b id="lift-lo">1</b><i class="ramp"></i><b id="lift-hi"></b></span>
+        </div>
+        <div class="tools" role="group" aria-label="Widok grafu">
+          <button class="icon-btn" id="zoom-out" aria-label="Oddal" title="Oddal (−)"><i data-icon="minus"></i></button>
+          <button class="icon-btn" id="zoom-in" aria-label="Przybliż" title="Przybliż (+)"><i data-icon="plus"></i></button>
+          <button class="btn" id="fit-btn" title="Pokaż cały graf (0)"><i data-icon="fit" data-size="16"></i>Dopasuj</button>
+        </div>
+      </div>
+      <svg id="graph" class="graph" aria-label="Graf asocjacji. Tab przechodzi po słowach i regułach, Enter otwiera szczegóły, plus i minus przybliżają, zero dopasowuje."></svg>
+      <p class="empty" id="graph-empty" hidden></p>
+    </section>
+
+    <section class="view" id="v-wykres" role="tabpanel" aria-labelledby="t-wykres" hidden>
+      <div class="toolbar">
+        <p class="hint">Każdy punkt to reguła. Kliknięcie otwiera szczegóły; klawiaturą reguły wybiera się w zakładce Reguły.</p>
+        <div class="spacer"></div>
+        <div class="legend" aria-hidden="true"><span>lift <b class="lift-lo">1</b><i class="ramp"></i><b class="lift-hi"></b></span></div>
+      </div>
+      <svg id="scatter" class="scatter" role="img" aria-label="Wykres punktowy reguł: wsparcie na osi poziomej, ufność na pionowej, kolor to lift."></svg>
+      <div class="tip glass" id="tip" hidden></div>
+    </section>
+
+    <section class="view" id="v-reguly" role="tabpanel" aria-labelledby="t-reguly" hidden>
+      <div class="toolbar">
+        <label class="field inline grow"><span class="sr">Szukaj słowa w regułach</span>
+          <input type="search" id="rule-search" placeholder="Szukaj słowa w regułach">
+        </label>
+        <span class="hint" id="rule-count"></span>
+      </div>
+      <div class="table-wrap">
+        <table class="rules">
+          <thead><tr>
+            <th scope="col">Reguła</th>
+            <th scope="col" class="num"><button data-sort="wsparcie">Wsparcie</button></th>
+            <th scope="col" class="num"><button data-sort="ufnosc">Ufność</button></th>
+            <th scope="col" class="num"><button data-sort="lift" aria-sort="descending">Lift</button></th>
+            <th scope="col" class="num"><button data-sort="conviction">Conviction</button></th>
+            <th scope="col" class="num"><button data-sort="liczba">Newsy</button></th>
+          </tr></thead>
+          <tbody id="rules-body"></tbody>
+        </table>
+        <button class="btn more" id="rules-more" hidden>Pokaż więcej</button>
+      </div>
+    </section>
+
+    <section class="view scroll" id="v-kroki" role="tabpanel" aria-labelledby="t-kroki" hidden></section>
+    <section class="view scroll" id="v-dane" role="tabpanel" aria-labelledby="t-dane" hidden></section>
+  </main>
+
+  <!-- ===== prawy panel: szczegóły reguły albo słowa i newsy ===== -->
+  <aside class="detail glass" id="detail" aria-labelledby="detail-title" inert>
+    <header class="detail-head">
+      <h2 id="detail-title"></h2>
+      <button class="icon-btn" id="detail-close" aria-label="Zamknij szczegóły" title="Zamknij (Esc)"><i data-icon="close"></i></button>
+    </header>
+    <div class="detail-body" id="detail-body"></div>
+  </aside>
+
+  <div class="toast glass" id="toast" role="status" hidden></div>
+
+  <script type="module" src="/static/js/main.js"></script>
+</body>
+</html>
