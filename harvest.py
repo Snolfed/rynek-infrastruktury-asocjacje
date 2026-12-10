@@ -110,6 +110,9 @@ def main(argv):
         return 1
     with http_client() as client:
         entry = harvest_rss(solr, client)
+    if entry.get("nowe"):
+        from przelicz import recompute  # spaCy ładowany tylko, gdy przybyły newsy
+        entry["przeliczone"] = recompute(solr, only_missing=True)
     print(json.dumps(entry, ensure_ascii=False))
     return 1 if "blad" in entry else 0
 

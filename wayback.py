@@ -58,6 +58,8 @@ def main(argv):
     solr.wait_until_up()
     with http_client() as client:
         import_wayback(solr, client, since)
+    from przelicz import recompute
+    print("przeliczone:", recompute(solr, only_missing=True))
     return 0
 
 
