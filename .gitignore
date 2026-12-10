@@ -3,3 +3,6 @@
 __pycache__/
 logs/
 tests/data/
+# zrzut panelu reguły pokazuje leady artykułów (prawa autorskie): tylko do lokalnego PDF sprawozdania
+docs/zrzuty/regula.png
+docs/LZSI_projekt_2.pdf

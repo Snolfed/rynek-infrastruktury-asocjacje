@@ -24,7 +24,7 @@ export async function renderData(el, onHarvested) {
       </section>
       <section class="card">
         <h3>Automat co godzinę</h3>
-        <div class="big">${last ? int(last.nowe) : "—"}</div>
+        <div class="big">${last?.nowe != null ? int(last.nowe) : "—"}</div>
         <p>${last ? `nowych przy ostatnim pobraniu, ${esc(dateTime(last.czas))}` : "jeszcze nie było pobrania z RSS"}</p>
         ${last?.blad ? `<p class="state bad">${esc(last.blad)}</p>` : ""}
         <button class="btn primary" id="harvest-btn"${s.dziala ? "" : " disabled"}>Pobierz teraz</button>

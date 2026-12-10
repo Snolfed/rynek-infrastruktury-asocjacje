@@ -368,7 +368,32 @@ Aplikacja działa w~przeglądarce (\texttt{.venv/bin/python app.py}). Ekran dzie
 \end{itemize}
 Interfejs ma motyw jasny i~ciemny, obsługę klawiaturą (w~tym grafu) i~układ dla wąskich ekranów.
 
-\dopisac{zrzuty ekranu: graf, panel reguły z~newsami, wykres, Apriori krok po kroku}
+Rysunki \ref{fig:graf}--\ref{fig:kroki} pokazują aplikację przy domyślnych progach dla tytułu i~leadu (zrzuty robi skrypt \texttt{scripts/zrzuty.py}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{zrzuty/graf.png}
+  \caption{Widok Graf: 30 reguł o~najwyższym lifcie.}
+  \label{fig:graf}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{zrzuty/regula.png}
+  \caption{Panel reguły: opis słowny, miary i~newsy z~podświetlonymi słowami w~różnych formach.}
+  \label{fig:regula}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{zrzuty/wykres.png}
+  \caption{Widok Wykres: wszystkie reguły według wsparcia i~ufności, kolor --- lift.}
+  \label{fig:wykres}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{zrzuty/kroki.png}
+  \caption{Widok Apriori krok po kroku: lejek kandydatów na kolejnych poziomach.}
+  \label{fig:kroki}
+\end{figure}
 
 \subsection{Problemy napotkane w~trakcie}
 \paragraph{Pamięć.} Laptop ma 3,7~GB RAM, a~Solr ok.~450~MB. Podczas importu z~Wayback Machine jądro zabiło Solr z~powodu braku pamięci: lematyzacja pełnych tekstów trzymała w~pamięci wszystkie przetworzone dokumenty spaCy naraz (szczyt ok.~690~MB). Po zmianie na dwa przebiegi strumieniowe (najpierw głosowanie lematów, potem budowa transakcji) i~mniejsze porcje szczyt spadł do ok.~285~MB i~nie rośnie z~liczbą newsów. Usługa Solr uruchamia się teraz ponownie sama, a~przy braku pamięci jądro zabija najpierw przebieg pobierania, nie Solr.
