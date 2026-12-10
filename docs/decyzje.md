@@ -20,7 +20,7 @@ Ustalone w czterech rundach pytań przed rozpoczęciem pracy (10.12.2026). Termi
 ## Solr
 
 - Solr 10.1 z AUR, tryb SolrCloud (domyślny w Solr 10), kolekcja `rynek`.
-- Ustawienia w nakładce systemd `solr.service.d/rynek.conf` (moduł `analysis-extras` z Morfologikiem, pamięć 384 MB, Java 21). Nie w `/etc/solr/solr.in.sh`, bo skrypt `solr` najpierw znajduje `/usr/share/solr/bin/solr.in.sh` i plik z `/etc` jest pomijany.
+- Ustawienia w nakładce systemd `solr.service.d/rynek.conf` (moduł `analysis-extras` z Morfologikiem, sterta 256 MB, limit 600 MB dla całej usługi, Java 21) oraz poprawki usterek paczki: flagi startu Solr 10, wyłączony Security Manager, `mincore` dopuszczone w filtrze wywołań systemowych. Nie w `/etc/solr/solr.in.sh`, bo skrypt `solr` najpierw znajduje `/usr/share/solr/bin/solr.in.sh` i plik z `/etc` jest pomijany.
 - Schemat i konfiguracja w repo (`solr/conf/`), wgrywane przez API.
 - Pola: `id` (adres artykułu), `tytul`, `lead`, `tresc`, `link`, `data`, `kategoria`, `tagi`, `geotagi`, `zrodlo`, `pobrano`, `elementy_lead`, `elementy_tresc` (gotowe transakcje), `tekst_pl` (kopia tytułu, leadu i treści analizowana Morfologikiem, do wyszukiwania; podświetlanie na polach `tytul`, `lead`, `tresc`). Bez autora.
 - Polecenie `przelicz` odświeża pola `elementy_*` po zmianie słownika fraz.
