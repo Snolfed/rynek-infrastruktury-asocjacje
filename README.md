@@ -16,6 +16,7 @@ sudo scripts/install_system.sh      # jednorazowo: Solr, kolekcja „rynek”, t
 .venv/bin/python przelicz.py        # zbiory słów od nowa (po zmianie data/frazy.json) i plik data/artykuly.json
 .venv/bin/python app.py             # aplikacja: http://127.0.0.1:8000 (albo następny wolny port)
 .venv/bin/python -m unittest        # testy
+.venv/bin/python scripts/tex_tables.py  # liczby, tabele i wykresy do sprawozdania (docs/generated, docs/data)
 ```
 
 Aplikacja ma widoki Graf, Wykres, Reguły, Apriori krok po kroku i Dane. Liczy reguły na newsach wybranych w Solr (kategorie, daty, kanał, wyszukiwanie pełnotekstowe); gdy Solr nie działa, korzysta z pliku `data/artykuly.json`.

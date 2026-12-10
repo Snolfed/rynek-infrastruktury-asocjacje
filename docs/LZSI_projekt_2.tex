@@ -19,11 +19,17 @@
 \usepackage{enumitem}
 \usepackage{listings}
 \usepackage{algorithm,algpseudocode}
+\usepackage{pgfplots,pgfplotstable}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric}
 \usepackage[hidelinks]{hyperref}
 \usepackage{csquotes}
 
+\pgfplotsset{compat=1.18}
+\pgfplotsset{every axis/.append style={
+  /pgf/number format/use comma, /pgf/number format/1000 sep={\,},
+  tick label style={font=\small}, label style={font=\small}, legend style={font=\small},
+  grid=major, grid style={gray!25}, axis lines=left}}
 \captionsetup{font=small,labelfont=bf}
 \setlist{itemsep=2pt,topsep=4pt}
 
@@ -72,6 +78,9 @@
 \newcommand{\conf}{\operatorname{conf}}
 \newcommand{\lift}{\operatorname{lift}}
 \newcommand{\conv}{\operatorname{conv}}
+% wiersze tabel z plików: prymitywny \input (zwykły \input w tabeli psuje następne \midrule/\bottomrule)
+\makeatletter\newcommand{\tabinput}[1]{\@@input #1 }\makeatother
+\input{generated/wyniki.tex} % liczby z danych (scripts/tex_tables.py)
 
 \title{Projekt nr 2 z przedmiotu Laboratorium zastosowań sztucznej inteligencji: \\ \textbf{Asocjacje słów w~aktualnościach kanału RSS portalu Rynek Infrastruktury}}
 \author{Jerzy Czernych (numer albumu: 164584)}
@@ -368,21 +377,127 @@ Interfejs ma motyw jasny i~ciemny, obsługę klawiaturą (w~tym grafu) i~układ 
 
 % =====================================================================================
 \section{Wyniki}
+Wszystkie liczby, tabele i~wykresy w~tym rozdziale generuje skrypt \texttt{scripts/\allowbreak tex\_tables.py} z~danych w~Solr i~tą samą funkcją, której używa aplikacja (stan na \GenDate).
 
 \subsection{Zebrane dane}
-\dopisac{liczba newsów (RSS i~Wayback), okres, newsy bez pełnej treści, liczba newsów w~kategoriach, przyrost w~czasie (wykres), średnia długość transakcji}
+Solr zawiera \NumNews{} newsów opublikowanych od \DateFrom{} do \DateTo: \NumRss{} z~bieżącego kanału i~\NumWayback{} z~kopii w~Wayback Machine. Pełnej treści nie ma \NumNoText{} z~nich (artykuł usunięty z~portalu). Rozkład w~czasie pokazuje rys.~\ref{fig:przyrost}. Transakcja z~tytułu i~leadu ma średnio \AvgItemsLead{} elementów (\NumItemsLead{} różnych elementów w~całym zbiorze), a~z~pełnego tekstu --- \AvgItemsTresc{} (\NumItemsTresc{} różnych). \dopisac{omówienie: luki w~kopiach archiwum, przyrost od uruchomienia automatu}
+
+\begin{figure}[H]
+\centering
+\pgfplotstableread[col sep=comma]{data/przyrost.csv}\przyrost
+\begin{tikzpicture}
+\begin{axis}[width=\textwidth, height=5.5cm, ybar stacked, bar width=2.2pt, ymin=0,
+  xtick=data, xticklabels from table={\przyrost}{podpis}, x tick label style={rotate=60, anchor=east, font=\scriptsize},
+  major x tick style={draw=none}, xmajorgrids=false, enlarge x limits=0.02,
+  ylabel={newsy w~miesiącu}, legend style={at={(0.5,1.02)}, anchor=south, draw=none}, legend columns=2]
+\addplot[fill=akcent!60, draw=none] table[x expr=\coordindex, y=wayback]{\przyrost};
+\addplot[fill=cegla!70, draw=none] table[x expr=\coordindex, y=rss]{\przyrost};
+\legend{Wayback Machine, kanał RSS (automat)}
+\end{axis}
+\end{tikzpicture}
+\caption{Liczba newsów w~kolejnych miesiącach według daty publikacji.}
+\label{fig:przyrost}
+\end{figure}
 
 \subsection{Najciekawsze reguły}
-\dopisac{tabela reguł o~najwyższym lifcie przy domyślnych progach z~wsparciem, ufnością, liftem i~conviction; omówienie, co mówią o~tematyce portalu}
+Przy domyślnych progach aplikacji (wsparcie \SupLead, ufność \ConfLead, zbiory do \LenLead{} elementów) Apriori znajduje w~transakcjach z~tytułu i~leadu \FrequentLead{} zbiorów częstych i~\RulesLead{} reguł z~liftem większym od 1 (tab.~\ref{tab:reguly-lead}); dla pełnego tekstu przy progach \SupTresc{} i~\ConfTresc{} --- \RulesTresc{} reguł (tab.~\ref{tab:reguly-tresc}).
+
+\begin{table}[H]
+\centering\small
+\caption{Reguły o~najwyższym lifcie: tytuł i~lead (wsparcie \SupLead, ufność \ConfLead). Ostatnia kolumna to liczba newsów z~całym zbiorem.}
+\label{tab:reguly-lead}
+\begin{tabularx}{\textwidth}{@{}Xrrrrr@{}}
+\toprule
+Reguła & Wsparcie & Ufność & Lift & Conviction & Newsy \\
+\midrule
+\tabinput{generated/reguly_lead.tex}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Reguły o~najwyższym lifcie: pełny tekst (wsparcie \SupTresc, ufność \ConfTresc).}
+\label{tab:reguly-tresc}
+\begin{tabularx}{\textwidth}{@{}Xrrrrr@{}}
+\toprule
+Reguła & Wsparcie & Ufność & Lift & Conviction & Newsy \\
+\midrule
+\tabinput{generated/reguly_tresc.tex}
+\bottomrule
+\end{tabularx}
+\end{table}
+\dopisac{omówienie: co reguły mówią o~tematyce portalu, reguły oczywiste (nazwy instytucji) i~ciekawe}
 
 \subsection{Tytuł i~lead a~pełny tekst}
-\dopisac{porównanie wariantów transakcji: liczba elementów, zbiorów częstych i~reguł, czas, przykłady reguł widocznych tylko w~jednym wariancie}
+\begin{table}[H]
+\centering\small
+\caption{Oba warianty transakcji przy domyślnych progach aplikacji.}
+\label{tab:warianty}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & Tytuł i~lead & Pełny tekst \\
+\midrule
+Średnia liczba elementów w~transakcji & \AvgItemsLead & \AvgItemsTresc \\
+Różne elementy & \NumItemsLead & \NumItemsTresc \\
+Progi: wsparcie / ufność & \SupLead{} / \ConfLead & \SupTresc{} / \ConfTresc \\
+Zbiory częste & \FrequentLead & \FrequentTresc \\
+Reguły (wszystkie / z~liftem $>1$) & \RulesAllLead{} / \RulesLead & \RulesAllTresc{} / \RulesTresc \\
+Czas obliczeń [ms] & \TimeLead & \TimeTresc \\
+\bottomrule
+\end{tabular}
+\end{table}
+\dopisac{omówienie: pełny tekst daje reguły ogólniejsze (słowa obecne w~większości artykułów), lead --- konkretniejsze}
 
 \subsection{Reguły w~kategoriach}
-\dopisac{reguły dla wybranych kategorii (drogi, kolej, porty), różnice między kategoriami}
+Tab.~\ref{tab:kategorie} pokazuje, jak zmieniają się reguły, gdy Apriori liczy się tylko na newsach jednej kategorii (filtr w~Solr; tytuł i~lead, progi domyślne, kategorie z~co najmniej 50 newsami). Przy mniejszym zbiorze ten sam próg wsparcia odpowiada mniejszej liczbie newsów, więc reguł jest zwykle więcej.
+
+\begin{table}[H]
+\centering\small
+\caption{Trzy reguły o~najwyższym lifcie w~każdej kategorii.}
+\label{tab:kategorie}
+\begin{tabularx}{\textwidth}{@{}lrrX@{}}
+\toprule
+Kategoria & Newsy & Reguły & Najmocniejsze reguły \\
+\midrule
+\tabinput{generated/kategorie.tex}
+\bottomrule
+\end{tabularx}
+\end{table}
+\dopisac{omówienie różnic między kategoriami}
 
 \subsection{Przebieg algorytmu i~progi}
-\dopisac{tabela poziomów Apriori dla domyślnych progów; wpływ progu wsparcia i~ufności na liczbę reguł i~czas}
+Tab.~\ref{tab:poziomy} pokazuje przebieg Apriori poziom po poziomie (te same dane co widok \emph{Apriori krok po kroku}). Już na poziomie 1 odpada większość elementów: rozkład słów jest bardzo skośny, a~większość z~nich występuje w~pojedynczych newsach.
+
+\begin{table}[H]
+\centering\small
+\caption{Poziomy Apriori: tytuł i~lead, progi domyślne.}
+\label{tab:poziomy}
+\begin{tabular}{@{}crrrrr@{}}
+\toprule
+$k$ & Kandydaci & Przycięte & Za niskie wsparcie & Częste & Czas [ms] \\
+\midrule
+\tabinput{generated/poziomy_lead.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{semilogyaxis}[width=.75\textwidth, height=6cm, xmode=log, log basis x=10,
+  xlabel={próg wsparcia}, ylabel={reguły z~liftem $>1$}, legend pos=north east, legend cell align=left,
+  xtick={0.005,0.01,0.02,0.05,0.1}, xticklabels={{0,5\%},1\%,2\%,5\%,10\%}, ymin=0.8, unbounded coords=discard]
+\addplot[thick, mark=*, akcent!50] table[col sep=comma, x=wsparcie, y=ufnosc_30]{data/progi.csv};
+\addplot[thick, mark=square*, akcent] table[col sep=comma, x=wsparcie, y=ufnosc_50]{data/progi.csv};
+\addplot[thick, mark=triangle*, cegla] table[col sep=comma, x=wsparcie, y=ufnosc_70]{data/progi.csv};
+\legend{ufność 30\%, ufność 50\%, ufność 70\%}
+\end{semilogyaxis}
+\end{tikzpicture}
+\caption{Liczba reguł w~zależności od progów (tytuł i~lead, zbiory do 3 elementów).}
+\label{fig:progi}
+\end{figure}
+\dopisac{omówienie: wybór domyślnych progów}
 
 % =====================================================================================
 \section{Podsumowanie}
