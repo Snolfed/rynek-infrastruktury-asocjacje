@@ -72,6 +72,7 @@
 
 % miejsca do uzupełnienia na danych zebranych do stycznia (szkielet sprawozdania)
 \newcommand{\dopisac}[1]{\textcolor{red}{\textbf{[do uzupełnienia: #1]}}}
+\setlength{\emergencystretch}{1.5em} % zamiast przepełnionych wierszy przy nazwach, których nie da się dzielić
 \newcommand{\elem}[1]{\textsf{#1}} % element transakcji (słowo lub fraza)
 \newcommand{\regula}[2]{\elem{#1}~$\rightarrow$~\elem{#2}}
 \newcommand{\supp}{\operatorname{supp}}
@@ -92,7 +93,7 @@
 
 \begin{abstract}
 \noindent
-Projekt dotyczy znajdowania reguł asocjacyjnych między słowami w~aktualnościach portalu Rynek Infrastruktury. Newsy z~kanału RSS trafiają co godzinę do bazy dokumentów Apache Solr; automat pobiera też pełne teksty artykułów, a~starsze newsy (od stycznia 2024) dołączono z~kopii kanału zapisanych w~Wayback Machine. Każdy news jest transakcją, a~jej elementami są lematy rzeczowników, przymiotników i~nazw własnych (spaCy) oraz frazy ze słownika dziedzinowego (np.~\elem{GDDKiA}, \elem{droga ekspresowa}, numery dróg). Zbiory częste i~reguły wyznacza własna implementacja algorytmu Apriori, zgodna z~biblioteką \texttt{efficient-apriori}. Aplikacja internetowa liczy reguły na podzbiorze newsów wybranym w~Solr (kategorie, daty, wyszukiwanie pełnotekstowe) i~pokazuje je jako graf asocjacji, wykres wsparcia i~ufności, tabelę oraz przebieg algorytmu poziom po poziomie. \dopisac{liczba newsów, okres, najciekawsze reguły}
+Projekt dotyczy znajdowania reguł asocjacyjnych między słowami w~aktualnościach portalu Rynek Infrastruktury. Newsy z~kanału RSS trafiają co godzinę do bazy dokumentów Apache Solr; automat pobiera też pełne teksty artykułów, a~starsze newsy (od stycznia 2024) dołączono z~kopii kanału zapisanych w~Wayback Machine. Każdy news jest transakcją, a~jej elementami są lematy rzeczowników, przymiotników i~nazw własnych (spaCy) oraz frazy ze słownika dziedzinowego (np.~\elem{GDDKiA}, \elem{droga ekspresowa}, numery dróg). Zbiory częste i~reguły wyznacza własna implementacja algorytmu Apriori, zgodna z~biblioteką \texttt{efficient-apriori}. Aplikacja internetowa liczy reguły na podzbiorze newsów wybranym w~Solr (kategorie, daty, wyszukiwanie pełnotekstowe) i~pokazuje je jako graf asocjacji, wykres wsparcia i~ufności, tabelę oraz przebieg algorytmu poziom po poziomie. Zebrano \NumNews{} newsów opublikowanych od \DateFrom{} do \DateTo. Najmocniejsze reguły z~tytułów i~leadów opisują procedury i~tematy portalu, np.~\regula{wojewoda}{ZRID} (zezwolenie na budowę drogi wydaje wojewoda) czy \regula{wariant}{decyzja środowiskowa}.
 \end{abstract}
 
 \tableofcontents
@@ -293,7 +294,7 @@ Timer systemd uruchamia \texttt{harvest.py} co godzinę (z~losowym opóźnieniem
 Historię przebiegów pokazuje zakładka \emph{Dane} w~aplikacji; przycisk \emph{Pobierz teraz} uruchamia przebieg ręcznie.
 
 \subsection{Import z~Wayback Machine}
-Kanał zawiera tylko ostatni tydzień, więc po kilku tygodniach działania automatu byłoby za mało danych. Interfejs CDX Wayback Machine zwraca listę zapisanych kopii kanału; parametr \texttt{collapse=digest} pomija kopie o~identycznej treści. Każda kopia (pobrana w~wersji surowej, adres z~przyrostkiem \texttt{id\_}) przechodzi tę samą ścieżkę co bieżący kanał, z~polem \texttt{zrodlo=wayback}. Zrobione kopie są zapisywane w~pliku stanu, więc przerwany import można wznowić, a~kopie z~błędem (np.~503 z~archiwum) wracają przy następnym uruchomieniu. \dopisac{liczba kopii, liczba dodanych newsów, ile artykułów już nie istnieje}
+Kanał zawiera tylko ostatni tydzień, więc po kilku tygodniach działania automatu byłoby za mało danych. Interfejs CDX Wayback Machine zwraca listę zapisanych kopii kanału; parametr \texttt{collapse=digest} pomija kopie o~identycznej treści. Każda kopia (pobrana w~wersji surowej, adres z~przyrostkiem \texttt{id\_}) przechodzi tę samą ścieżkę co bieżący kanał, z~polem \texttt{zrodlo=wayback}. Zrobione kopie są zapisywane w~pliku stanu, więc przerwany import można wznowić, a~kopie z~błędem (np.~503 z~archiwum) wracają przy następnym uruchomieniu. Import objął 39 kopii kanału, od stycznia 2024 do października 2026, i~dodał \NumWayback{} newsów. Archiwum 23 razy odpowiedziało błędem (503 albo odmowa połączenia); wszystkie te kopie pobrały się przy kolejnych uruchomieniach. Strony artykułu nie było już tylko dla \NumNoText{} newsa.
 
 \subsection{Transakcje słów}
 Funkcja \texttt{extract} w~\texttt{nlp/items.py} zamienia tekst newsa na zbiór elementów:
@@ -305,7 +306,9 @@ Funkcja \texttt{extract} w~\texttt{nlp/items.py} zamienia tekst newsa na zbiór 
 \end{enumerate}
 Słownik fraz powstał półautomatycznie: skrypt \texttt{scripts/frazy\_kandydaci.py} wypisuje najczęstsze nazwy, pary rzeczownik + przymiotnik i~podejrzane nazwy własne, a~autor zatwierdza wybrane. Po zmianie słownika polecenie \texttt{przelicz.py} odświeża transakcje wszystkich dokumentów w~Solr.
 
-\dopisac{przykład: tytuł newsa i~jego transakcja; średnia liczba elementów w~transakcji dla leadu i~pełnego tekstu}
+Przykład: news \enquote{Można budować S17 do granicy} (29.05.2025) daje z~tytułu i~leadu transakcję
+\{\elem{Hrebennego}, \elem{S17}, \elem{Tomaszów}, \elem{ZRID}, \elem{budowa}, \elem{decyzja}, \elem{droga ekspresowa}, \elem{granica}, \elem{lubelski}, \elem{odcinek}, \elem{wojewoda}\}.
+Widać w~niej frazę i~numer drogi ze słownika oraz błąd lematyzacji: nazwa miejscowości Hrebenne została w~dopełniaczu. Transakcja z~tytułu i~leadu ma średnio \AvgItemsLead{} elementów, z~pełnego tekstu \AvgItemsTresc.
 
 \subsection{Algorytm Apriori}
 Implementacja w~\texttt{assoc/apriori.py} liczy wsparcie na reprezentacji pionowej: każdy zbiór częsty pamięta liczbę całkowitą, której bit $i$ oznacza obecność zbioru w~transakcji $i$. Wsparcie kandydata powstałego z~dwóch rodziców to liczba jedynek w~iloczynie bitowym ich masek, bez ponownego przeglądania transakcji. Fragment pętli jednego poziomu:
@@ -405,7 +408,7 @@ Rysunki \ref{fig:graf}--\ref{fig:kroki} pokazują aplikację przy domyślnych pr
 Wszystkie liczby, tabele i~wykresy w~tym rozdziale generuje skrypt \texttt{scripts/\allowbreak tex\_tables.py} z~danych w~Solr i~tą samą funkcją, której używa aplikacja (stan na \GenDate).
 
 \subsection{Zebrane dane}
-Solr zawiera \NumNews{} newsów opublikowanych od \DateFrom{} do \DateTo: \NumRss{} z~bieżącego kanału i~\NumWayback{} z~kopii w~Wayback Machine. Pełnej treści nie ma \NumNoText{} z~nich (artykuł usunięty z~portalu). Rozkład w~czasie pokazuje rys.~\ref{fig:przyrost}. Transakcja z~tytułu i~leadu ma średnio \AvgItemsLead{} elementów (\NumItemsLead{} różnych elementów w~całym zbiorze), a~z~pełnego tekstu --- \AvgItemsTresc{} (\NumItemsTresc{} różnych). \dopisac{omówienie: luki w~kopiach archiwum, przyrost od uruchomienia automatu}
+Solr zawiera \NumNews{} newsów opublikowanych od \DateFrom{} do \DateTo: \NumRss{} z~bieżącego kanału i~\NumWayback{} z~kopii w~Wayback Machine. Pełnej treści nie ma \NumNoText{} z~nich (artykuł usunięty z~portalu). Rozkład w~czasie pokazuje rys.~\ref{fig:przyrost}. Transakcja z~tytułu i~leadu ma średnio \AvgItemsLead{} elementów (\NumItemsLead{} różnych elementów w~całym zbiorze), a~z~pełnego tekstu --- \AvgItemsTresc{} (\NumItemsTresc{} różnych). Wykres pokazuje raczej, kiedy Wayback Machine zapisał kanał, niż ile portal publikuje. Kanał zawiera 50 ostatnich newsów, czyli mniej więcej tydzień, a~archiwum ma zwykle jedną kopię na miesiąc, stąd słupki bliskie 50. W~miesiącach z~kilkoma kopiami (grudzień 2024 i~2025) newsów jest więcej, a~w~części miesięcy (np.~od kwietnia do sierpnia 2024) nie ma żadnej kopii. Korpus to więc próbka, około jednej czwartej publikacji, rozłożona nierówno w~czasie. Dla reguł asocjacyjnych nie ma to dużego znaczenia, bo kolejność newsów nie gra roli; tematy z~tygodni, które trafiły do archiwum, są jednak nadreprezentowane. Automat co godzinę dopisuje nowe newsy (słupek z~kanału RSS), więc od jego uruchomienia zbiór jest pełny.
 
 \begin{figure}[H]
 \centering
@@ -452,7 +455,13 @@ Reguła & Wsparcie & Ufność & Lift & Conviction & Newsy \\
 \bottomrule
 \end{tabularx}
 \end{table}
-\dopisac{omówienie: co reguły mówią o~tematyce portalu, reguły oczywiste (nazwy instytucji) i~ciekawe}
+Reguły z~tytułów i~leadów dzielą się na trzy grupy:
+\begin{itemize}
+  \item \textbf{Utarte wyrażenia rozbite na słowa.} \regula{farma}{wiatrowy}, \regula{członek}{zarząd} i~\regula{droga, zarząd}{miejski} (Zarząd Dróg Miejskich) mają wysoki lift, bo te słowa prawie zawsze występują razem w~jednym zwrocie. Mówią więcej o~języku niż o~tematyce; usunąłby je wpis w~słowniku fraz.
+  \item \textbf{Reguły z~definicji.} \regula{A2}{autostrada} czy \regula{A4}{autostrada} mają ufność 85\%, ale wynikają z~oznaczeń dróg.
+  \item \textbf{Wiedza dziedzinowa.} \regula{wojewoda}{ZRID}, \regula{ZRID}{decyzja}, \regula{wydać}{wniosek} i~\regula{wariant}{decyzja środowiskowa} odtwarzają procedurę przygotowania inwestycji drogowej: decyzja środowiskowa wskazuje wariant, a~zezwolenie na realizację (ZRID) wydaje wojewoda na wniosek zarządcy drogi. \regula{farma}{morski} pokazuje, że farmy wiatrowe w~newsach to przede wszystkim inwestycje na Bałtyku. Takie reguły występują w~newsach z~całego okresu (np.~farmy wiatrowe w~18 różnych miesiącach), więc nie są śladem jednego wydarzenia.
+\end{itemize}
+W~pełnym tekście najmocniejsze reguły dotyczą przetargów (\regula{oferta}{przetarg}, \regula{przetarg, wykonawca}{oferta}) i~dróg krajowych (\regula{GDDKiA, droga}{droga krajowa}), ale ich lift nie przekracza 3.
 
 \subsection{Tytuł i~lead a~pełny tekst}
 \begin{table}[H]
@@ -472,7 +481,7 @@ Czas obliczeń [ms] & \TimeLead & \TimeTresc \\
 \bottomrule
 \end{tabular}
 \end{table}
-\dopisac{omówienie: pełny tekst daje reguły ogólniejsze (słowa obecne w~większości artykułów), lead --- konkretniejsze}
+Transakcja z~pełnego tekstu ma ponad sześć razy więcej elementów, więc przy tym samym progu zbiorów częstych byłoby o~rzędy wielkości więcej (przy wsparciu 10\% i~ufności 60\% powstaje ok.~2000 reguł). Dlatego próg dla pełnego tekstu jest wysoki, a~przez taki próg przechodzą tylko słowa obecne w~dużej części artykułów: \elem{droga}, \elem{budowa}, \elem{inwestycja}, \elem{przetarg}. Lift takich reguł jest z~konieczności mały: $\lift(X \rightarrow Y) = \conf(X \rightarrow Y)/\supp(Y) \le 1/\supp(Y)$, a~każdy element zbioru częstego ma wsparcie co najmniej równe progowi, więc przy progu 15\% lift nie może przekroczyć ok.~6,7. Tytuł i~lead streszczają news, mają mniej słów pobocznych i~pozwalają na niski próg, stąd reguły konkretniejsze i~z~dużo wyższym liftem. Do szukania asocjacji tematycznych lepiej nadaje się wariant z~tytułem i~leadem; pełny tekst przydaje się do wyszukiwania i~podświetlania słów w~newsach.
 
 \subsection{Reguły w~kategoriach}
 Tab.~\ref{tab:kategorie} pokazuje, jak zmieniają się reguły, gdy Apriori liczy się tylko na newsach jednej kategorii (filtr w~Solr; tytuł i~lead, progi domyślne, kategorie z~co najmniej 50 newsami). Przy mniejszym zbiorze ten sam próg wsparcia odpowiada mniejszej liczbie newsów, więc reguł jest zwykle więcej.
@@ -489,7 +498,7 @@ Kategoria & Newsy & Reguły & Najmocniejsze reguły \\
 \bottomrule
 \end{tabularx}
 \end{table}
-\dopisac{omówienie różnic między kategoriami}
+Najlepiej sprawdza się największa kategoria, \emph{Drogi i~autostrady}: próg 1\% to w~niej ok.~9 newsów, a~najmocniejsze reguły znów opisują procedurę ZRID. W~kategoriach poniżej 200 newsów próg spada do dolnej granicy dwóch newsów (wsparcie efektywne $\max(\mathit{minsup}, 2/n)$) i~reguł jest od kilku do kilkunastu tysięcy. Najmocniejsze z~nich wiążą słowa jednego albo dwóch artykułów, przeważnie części tej samej nazwy: \regula{Baltica}{Ørsted} (farma wiatrowa Baltica), \regula{Bau}{Berger} (firma Berger Bau), \regula{Artur}{Czapiewski}. Słowa takiej reguły zwykle występują tylko razem, więc lift jest równy odwrotności wsparcia, a~reguła mówi tylko o~tym, że dana nazwa pojawiła się w~kategorii. W~małych kategoriach trzeba więc podnieść próg albo czytać reguły razem z~liczbą newsów, którą aplikacja pokazuje przy każdej regule. Kategoria \emph{Biznes. Przemysł. Cyfryzacja} występuje tylko w~newsach od czerwca do października 2026.
 
 \subsection{Przebieg algorytmu i~progi}
 Tab.~\ref{tab:poziomy} pokazuje przebieg Apriori poziom po poziomie (te same dane co widok \emph{Apriori krok po kroku}). Już na poziomie 1 odpada większość elementów: rozkład słów jest bardzo skośny, a~większość z~nich występuje w~pojedynczych newsach.
@@ -522,11 +531,23 @@ $k$ & Kandydaci & Przycięte & Za niskie wsparcie & Częste & Czas [ms] \\
 \caption{Liczba reguł w~zależności od progów (tytuł i~lead, zbiory do 3 elementów).}
 \label{fig:progi}
 \end{figure}
-\dopisac{omówienie: wybór domyślnych progów}
+Na poziomie~2 Apriori sprawdza wszystkie $\binom{347}{2}=60\,031$ par częstych słów i~to on zajmuje większość czasu; na poziomie~3 przycinanie odrzuca dwie trzecie kandydatów bez liczenia wsparcia. Liczba reguł maleje z~progiem wsparcia mniej więcej wykładniczo (na rys.~\ref{fig:progi} prawie prosta w~skali logarytmicznej). Przy 0,5\% (9~newsów) reguł jest kilkaset do dwóch tysięcy i~wiele z~nich opisuje pojedyncze historie; przy 2\% zostaje kilkanaście reguł. Domyślny próg 1\% (co najmniej 18 newsów) z~ufnością 50\% daje \RulesLead{} reguł: tabelę da się przejrzeć, a~graf pokazuje 30 najmocniejszych. Dla pełnego tekstu 15\% i~70\% daje podobną liczbę reguł (\RulesTresc) w~czasie poniżej sekundy. Wszystkie progi można zmienić w~aplikacji.
 
 % =====================================================================================
 \section{Podsumowanie}
-\dopisac{wnioski z~reguł, ocena metody, ograniczenia (lematyzacja, słownik fraz, wielkość korpusu), możliwe rozszerzenia}
+System zbiera newsy automatycznie do Apache Solr, a~aplikacja liczy reguły asocjacyjne na wybranym podzbiorze w~mniej niż sekundę i~pokazuje je w~pięciu widokach. Najwięcej mówią reguły z~tytułów i~leadów: oddają procedury inwestycji drogowych (decyzja środowiskowa, ZRID, wojewoda) i~główne tematy portalu (drogi krajowe i~autostrady, przetargi, morska energetyka wiatrowa). Pełny tekst wymaga wysokiego progu wsparcia i~daje reguły ogólne, o~niskim lifcie.
+
+Apriori wystarcza przy tej skali danych: kilka do kilkudziesięciu tysięcy różnych elementów i~niecałe dwa tysiące transakcji. Wyniki implementacji zgadzają się z~biblioteką \texttt{efficient-\allowbreak apriori}, a~widok krok po kroku pokazuje działanie przycinania na prawdziwych danych. Solr przydał się nie tylko do przechowywania: filtry kategorii, dat i~wyszukiwania pełnotekstowego wybierają zbiór transakcji, a~podświetlanie z~analizatorem Morfologik pokazuje słowa reguły w~newsach we wszystkich formach.
+
+Ograniczenia:
+\begin{itemize}
+  \item \textbf{Korpus.} Newsy z~archiwum to próbka około jednej czwartej publikacji, nierówna w~czasie.
+  \item \textbf{Lematyzacja.} Mały model spaCy myli lematy rzadkich nazw własnych (\elem{Hrebennego}, \elem{Kępna}) i~zamienia rzeczowniki odczasownikowe na bezokoliczniki (\elem{wydać} z~\enquote{wydanie}); głosowanie w~korpusie usuwa tylko część błędów.
+  \item \textbf{Słownik fraz.} Jest uzupełniany ręcznie, więc nie obejmuje wszystkich nazw i~wyrażeń; każde brakujące daje regułę o~wysokim lifcie i~małej wartości (\regula{członek}{zarząd}).
+  \item \textbf{Małe podzbiory.} W~kategoriach z~kilkudziesięcioma newsami próg wsparcia schodzi do dwóch newsów, a~reguły opisują pojedyncze artykuły.
+\end{itemize}
+
+Możliwe rozszerzenia: wykrywanie kolokacji (np.~miarą PMI) jako kandydatów do słownika fraz, większy model spaCy albo Morfeusz do lematyzacji, porównanie reguł w~kolejnych okresach (daty są w~Solr, a~automat zbiera komplet newsów), algorytm FP-Growth do niższych progów w~pełnym tekście oraz pomijanie reguł, których słowa należą do jednej nazwy.
 
 \begin{thebibliography}{9}
 \bibitem{agrawal93} R.~Agrawal, T.~Imieliński, A.~Swami, \enquote{Mining association rules between sets of items in large databases}, \emph{Proc. ACM SIGMOD}, 1993, s.~207--216.

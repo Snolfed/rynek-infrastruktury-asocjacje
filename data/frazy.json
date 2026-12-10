@@ -23,7 +23,9 @@
     "\\bmostostal\\w* warszaw\\w*": "Mostostal Warszawa",
     "\\brynk?\\w* infrastruktury\\b": "",
     "\\bna łamach\\b": "",
-    "\\btermin\\w* składania ofert\\b": "termin składania ofert"
+    "\\btermin\\w* składania ofert\\b": "termin składania ofert",
+    "\\bnajkorzystniejsz\\w* ofert\\w*|\\bofert\\w* najkorzystniejsz\\w*": "najkorzystniejsza oferta",
+    "\\bstudi\\w* techniczno-ekonomiczno-środowiskow\\w*|\\bsteś\\b": "STEŚ"
   },
   "pary": {
     "droga ekspresowy": "droga ekspresowa",
