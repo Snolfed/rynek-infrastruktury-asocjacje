@@ -32,7 +32,12 @@
   </header>
 
   <!-- ===== lewy panel: skąd dane, które newsy, jakie progi ===== -->
-  <aside class="filters glass" aria-label="Dane i progi">
+  <aside class="filters glass" id="filters-panel" aria-label="Dane i progi">
+    <!-- tylko na wąskim ekranie: panel zwinięty do paska, żeby graf był na pierwszym ekranie -->
+    <button type="button" class="filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="filters">
+      <i data-icon="sliders" data-size="18"></i>
+      <span><b>Filtry i progi</b><small id="filters-params"></small></span>
+    </button>
     <form id="filters" autocomplete="off">
       <div class="field" role="group" aria-labelledby="src-label">
         <span id="src-label">Źródło</span>
@@ -90,7 +95,7 @@
       <button role="tab" id="t-graf" aria-controls="v-graf" aria-selected="true"><i data-icon="graph" data-size="16"></i>Graf</button>
       <button role="tab" id="t-wykres" aria-controls="v-wykres" aria-selected="false" tabindex="-1"><i data-icon="scatter" data-size="16"></i>Wykres</button>
       <button role="tab" id="t-reguly" aria-controls="v-reguly" aria-selected="false" tabindex="-1"><i data-icon="table" data-size="16"></i>Reguły</button>
-      <button role="tab" id="t-kroki" aria-controls="v-kroki" aria-selected="false" tabindex="-1"><i data-icon="layers" data-size="16"></i>Apriori krok po kroku</button>
+      <button role="tab" id="t-kroki" aria-controls="v-kroki" aria-selected="false" tabindex="-1"><i data-icon="layers" data-size="16"></i>Apriori<span class="long"> krok po kroku</span></button>
       <button role="tab" id="t-dane" aria-controls="v-dane" aria-selected="false" tabindex="-1"><i data-icon="data" data-size="16"></i>Dane</button>
     </nav>
 

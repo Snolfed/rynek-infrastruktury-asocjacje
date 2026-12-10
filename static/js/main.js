@@ -95,7 +95,15 @@ function showThresholds() {
   $("#sup-out").textContent = pct(state.f.min_support, 1);
   $("#conf-out").textContent = pct(state.f.min_confidence, 0);
   $("#len-out").textContent = state.f.max_length;
+  $("#filters-params").textContent =
+    `wsparcie ${pct(state.f.min_support, 1)} · ufność ${pct(state.f.min_confidence, 0)} · długość ${state.f.max_length}`;
 }
+
+$("#filters-toggle").addEventListener("click", (e) => {
+  const open = e.currentTarget.getAttribute("aria-expanded") !== "true";
+  e.currentTarget.setAttribute("aria-expanded", open);
+  $("#filters-panel").classList.toggle("open", open);
+});
 
 async function loadFacets() {
   try {

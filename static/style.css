@@ -201,6 +201,7 @@ input[type="range"] { width: 100%; height: 1.75rem; margin: 0; accent-color: var
 .cat-list label { display: flex; align-items: center; gap: .5rem; min-height: 2.25rem; padding: 0 .25rem; border-radius: var(--r-s); cursor: pointer; }
 .cat-list label:hover { background: var(--fill); }
 .cat-list .n { margin-left: auto; font-size: var(--f-s); color: var(--text-2); }
+.filters-toggle { display: none; }
 .summary { margin: .5rem 0 0; padding-top: .625rem; border-top: 1px solid var(--line); font-size: var(--f-s); color: var(--text-2); min-height: 2.5em; }
 .summary b { color: var(--text); font-weight: 600; }
 
@@ -328,7 +329,7 @@ table.data th { position: sticky; top: -1rem; background: var(--opaque); font-we
 table.data td { padding: .375rem .5rem; border-top: 1px solid var(--line); vertical-align: top; }
 table.data .num { text-align: right; }
 table.data td:nth-child(-n+2) { white-space: nowrap; }
-table.data .err { color: var(--bad); }
+table.data .err { color: var(--bad); overflow-wrap: break-word; }
 .view h2 { margin: 0 0 .75rem; font-size: var(--f-l); font-weight: 650; }
 
 /* ---------- prawy panel ---------- */
@@ -381,6 +382,23 @@ table.data .err { color: var(--bad); }
   .detail { position: fixed; top: auto; left: var(--edge); width: auto; height: 75dvh; transform: translateY(2rem); }
   .title p { display: none; }
   .legend { display: none; }
+  .filters-toggle {
+    display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 3rem; padding: 0; border: 0; background: none;
+    color: var(--text); text-align: left;
+  }
+  .filters-toggle span { display: grid; flex: 1; }
+  .filters-toggle small { font-size: var(--f-s); color: var(--text-2); }
+  .filters-toggle::after { content: ""; width: .5rem; height: .5rem; margin-right: .375rem; border: solid var(--text-2); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform var(--in); }
+  .filters.open .filters-toggle::after { transform: rotate(-135deg); }
+  .filters:not(.open) #filters { display: none; }
+  .filters.open #filters { margin-top: .5rem; border-top: 1px solid var(--line); }
+  .tabs { gap: 0; }
+  .tabs button { padding: 0 .625rem; }
+  .tabs .i, .tabs .long { display: none; }
+  /* historia pobrań: bez czterech kolumn liczników, żeby tabela zmieściła się w szerokości telefonu */
+  table.data :is(th, td):nth-child(n+4):nth-child(-n+7) { display: none; }
+  table.data td:nth-child(2) { white-space: normal; }
+  table.data :is(th, td) { padding-inline: .25rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -49,7 +49,7 @@ export async function renderData(el, onHarvested) {
           (h) => `<tr><td>${esc(dateTime(h.czas))}</td><td>${h.zrodlo === "wayback" ? `kopia ${esc(h.kopia || "")}` : esc(h.zrodlo)}</td>
           <td class="num">${h.nowe ?? ""}</td><td class="num">${h.duplikaty ?? ""}</td><td class="num">${h.bez_tresci ?? ""}</td>
           <td class="num">${h.do_ponowienia ?? ""}</td><td class="num">${h.w_solr ?? ""}</td>
-          <td class="err">${esc(h.blad || (h.bledy || []).join("; "))}</td></tr>`,
+          <td class="err" title="${esc(h.blad || (h.bledy || []).join("; "))}">${esc((h.blad || (h.bledy || []).join("; ")).split("\n")[0].replace(/ for url \S+/g, "").replace(/^\w+Error: (Server error )?|\[Errno \d+\] |'/g, ""))}</td></tr>`,
         )
         .join("")}</tbody>
     </table>`;
