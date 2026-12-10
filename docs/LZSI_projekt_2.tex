@@ -1,0 +1,402 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc} % T1: polskie znaki i proste cudzysłowy w listingach (OT4 ich nie ma)
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec} % XeLaTeX / LuaLaTeX / Tectonic
+\fi
+\usepackage[polish]{babel}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{icomma} % przecinek dziesiętny w trybie matematycznym bez odstępu
+\usepackage{booktabs,tabularx}
+\usepackage[table]{xcolor}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{algorithm,algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage[hidelinks]{hyperref}
+\usepackage{csquotes}
+
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=4pt}
+
+% kolory jak w aplikacji (motyw jasny)
+\definecolor{akcent}{HTML}{0B6E69}
+\definecolor{cegla}{HTML}{A83A22}
+\definecolor{fiolet}{HTML}{AF52DE}
+\definecolor{kodtlo}{HTML}{F6F8FA}
+
+\lstdefinestyle{py}{
+  language=Python, basicstyle=\ttfamily\footnotesize, keywordstyle=\color{akcent}\bfseries,
+  commentstyle=\color{gray}\itshape, stringstyle=\color{fiolet}, backgroundcolor=\color{kodtlo},
+  frame=single, rulecolor=\color{gray!30}, breaklines=true, columns=fullflexible, keepspaces=true,
+  numbers=left, numberstyle=\tiny\color{gray}, xleftmargin=1.6em, framexleftmargin=1.4em,
+  showstringspaces=false, upquote=true,
+}
+\lstset{style=py}
+\ifPDFTeX
+\lstset{
+  literate={ą}{{\k{a}}}1 {ć}{{\'c}}1 {ę}{{\k{e}}}1 {ł}{{\l{}}}1 {ń}{{\'n}}1 {ó}{{\'o}}1
+           {ś}{{\'s}}1 {ź}{{\'z}}1 {ż}{{\.z}}1 {Ą}{{\k{A}}}1 {Ć}{{\'C}}1 {Ę}{{\k{E}}}1
+           {Ł}{{\L{}}}1 {Ń}{{\'N}}1 {Ó}{{\'O}}1 {Ś}{{\'S}}1 {Ź}{{\'Z}}1 {Ż}{{\.Z}}1
+           {→}{{$\rightarrow$}}1 {„}{{,,}}1 {”}{{''}}1 {∞}{{$\infty$}}1
+}
+\else
+% XeLaTeX: każda polska litera jako osobny znak o szerokości 1 (inaczej listings przestawia je na początek słowa)
+\lstset{literate={ą}{{ą}}1 {ć}{{ć}}1 {ę}{{ę}}1 {ł}{{ł}}1 {ń}{{ń}}1 {ó}{{ó}}1 {ś}{{ś}}1 {ź}{{ź}}1 {ż}{{ż}}1 {Ą}{{Ą}}1 {Ć}{{Ć}}1 {Ę}{{Ę}}1 {Ł}{{Ł}}1 {Ń}{{Ń}}1 {Ó}{{Ó}}1 {Ś}{{Ś}}1 {Ź}{{Ź}}1 {Ż}{{Ż}}1 {→}{{$\rightarrow$}}1 {„}{{„}}1 {”}{{”}}1 {∞}{{$\infty$}}1}
+\fi
+
+\floatname{algorithm}{Algorytm}
+\algrenewcommand\algorithmicrequire{\textbf{Wejście:}}
+\algrenewcommand\algorithmicensure{\textbf{Wyjście:}}
+\algrenewcommand\algorithmicfor{\textbf{dla}}
+\algrenewcommand\algorithmicdo{\textbf{wykonuj}}
+\algrenewcommand\algorithmicwhile{\textbf{dopóki}}
+\algrenewcommand\algorithmicif{\textbf{jeżeli}}
+\algrenewcommand\algorithmicthen{\textbf{to}}
+\algrenewcommand\algorithmicreturn{\textbf{zwróć}}
+\algrenewcommand\algorithmicend{\textbf{koniec}}
+
+% miejsca do uzupełnienia na danych zebranych do stycznia (szkielet sprawozdania)
+\newcommand{\dopisac}[1]{\textcolor{red}{\textbf{[do uzupełnienia: #1]}}}
+\newcommand{\elem}[1]{\textsf{#1}} % element transakcji (słowo lub fraza)
+\newcommand{\regula}[2]{\elem{#1}~$\rightarrow$~\elem{#2}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\conf}{\operatorname{conf}}
+\newcommand{\lift}{\operatorname{lift}}
+\newcommand{\conv}{\operatorname{conv}}
+
+\title{Projekt nr 2 z przedmiotu Laboratorium zastosowań sztucznej inteligencji: \\ \textbf{Asocjacje słów w~aktualnościach kanału RSS portalu Rynek Infrastruktury}}
+\author{Jerzy Czernych (numer albumu: 164584)}
+\date{Rok akademicki 2026/2027}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+\noindent
+Projekt dotyczy znajdowania reguł asocjacyjnych między słowami w~aktualnościach portalu Rynek Infrastruktury. Newsy z~kanału RSS trafiają co godzinę do bazy dokumentów Apache Solr; automat pobiera też pełne teksty artykułów, a~starsze newsy (od stycznia 2024) dołączono z~kopii kanału zapisanych w~Wayback Machine. Każdy news jest transakcją, a~jej elementami są lematy rzeczowników, przymiotników i~nazw własnych (spaCy) oraz frazy ze słownika dziedzinowego (np.~\elem{GDDKiA}, \elem{droga ekspresowa}, numery dróg). Zbiory częste i~reguły wyznacza własna implementacja algorytmu Apriori, zgodna z~biblioteką \texttt{efficient-apriori}. Aplikacja internetowa liczy reguły na podzbiorze newsów wybranym w~Solr (kategorie, daty, wyszukiwanie pełnotekstowe) i~pokazuje je jako graf asocjacji, wykres wsparcia i~ufności, tabelę oraz przebieg algorytmu poziom po poziomie. \dopisac{liczba newsów, okres, najciekawsze reguły}
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+% =====================================================================================
+\section{Zadanie projektowe}
+
+\paragraph{Temat.} \emph{Rozwiąż problem znalezienia asocjacji słów w~aktualnościach kanału RSS portalu Rynek Infrastruktury} (\url{https://www.rynekinfrastruktury.pl/rss/rss.xml}).
+
+\paragraph{Wymagania na ocenę.}
+\begin{itemize}
+  \item 3.0 --- dane z~wcześniej utworzonego pliku;
+  \item 4.0 --- dane z~bazy dokumentów Apache Solr, uzupełnianej automatycznie;
+  \item 5.0 --- jak na 4.0 oraz wizualizacja asocjacji.
+\end{itemize}
+Projekt spełnia wszystkie trzy poziomy: aplikacja korzysta z~Solr, a~gdy Solr nie działa, przechodzi na plik \texttt{data/artykuly.json} i~informuje o~tym użytkownika.
+
+\paragraph{Zakres projektu.}
+\begin{enumerate}
+  \item Automat (timer systemd) co godzinę pobiera kanał RSS, a~dla każdego nowego newsa także stronę artykułu z~pełną treścią i~tagami redakcji, i~zapisuje je w~Solr.
+  \item Jednorazowy import starych kopii kanału z~Wayback Machine powiększa zbiór o~newsy od stycznia 2024.
+  \item Tekst każdego newsa zamieniany jest na zbiór elementów (transakcję): lematy rzeczowników, przymiotników i~nazw własnych oraz frazy dziedzinowe. Transakcje są zapisane w~Solr obok tekstu, w~dwóch wariantach: z~tytułu i~leadu oraz z~pełnego tekstu.
+  \item Reguły asocjacyjne wyznacza własna implementacja algorytmu Apriori z~miarami wsparcia, ufności, liftu i~conviction.
+  \item Aplikacja internetowa pozwala wybrać podzbiór newsów i~progi algorytmu, a~wynik pokazuje na grafie asocjacji, wykresie, w~tabeli i~w~widoku kolejnych poziomów Apriori. Przy każdej regule wymienia newsy, w~których występuje, z~podświetlonymi słowami.
+\end{enumerate}
+
+\paragraph{Kanał RSS.} Kanał zawiera ok.~50 ostatnich newsów (ok.~7 dni, średnio 7 newsów dziennie). Element \texttt{item} ma tytuł, lead (krótki opis), adres artykułu, datę publikacji i~kategorię (np.~\emph{Drogi i~autostrady}, \emph{Biznes i~przemysł}, \emph{Intermodal i~logistyka}). Pełna treść i~tagi są tylko na stronie artykułu.
+
+\paragraph{Prawa autorskie.} Repozytorium projektu jest publiczne, a~teksty artykułów są chronione prawem autorskim. Leady i~pełne teksty są więc tylko w~lokalnym Solr. Plik dla oceny 3.0 zawiera wyłącznie identyfikator, tytuł, adres, datę, kategorię, tagi i~gotowe zbiory słów, a~testy używają wymyślonych newsów.
+
+% =====================================================================================
+\section{Wprowadzenie teoretyczne}
+
+\subsection{Reguły asocjacyjne}
+Niech $I$ będzie zbiorem elementów (tu: słów i~fraz), a~$T=(t_1,\dots,t_n)$ ciągiem transakcji, $t_i\subseteq I$ (tu: jeden news to jedna transakcja). \emph{Wsparcie} zbioru $X\subseteq I$ to odsetek transakcji, które go zawierają~\cite{agrawal93}:
+\[
+  \supp(X)=\frac{|\{t\in T: X\subseteq t\}|}{n}.
+\]
+Zbiór jest \emph{częsty}, gdy $\supp(X)\ge s_{\min}$. \emph{Reguła asocjacyjna} $X\rightarrow Y$, gdzie $X,Y$ są niepuste i~rozłączne, mówi, że transakcje zawierające $X$ często zawierają też $Y$. Jej siłę opisują miary:
+\begin{align*}
+  \supp(X\rightarrow Y) &= \supp(X\cup Y), &
+  \conf(X\rightarrow Y) &= \frac{\supp(X\cup Y)}{\supp(X)}, \\
+  \lift(X\rightarrow Y) &= \frac{\conf(X\rightarrow Y)}{\supp(Y)}, &
+  \conv(X\rightarrow Y) &= \frac{1-\supp(Y)}{1-\conf(X\rightarrow Y)}.
+\end{align*}
+\emph{Ufność} szacuje prawdopodobieństwo warunkowe $P(Y\mid X)$. \emph{Lift} porównuje je z~prawdopodobieństwem bezwarunkowym $P(Y)$: wartość 1 oznacza niezależność, większa --- że $X$ i~$Y$ występują razem częściej niż przy niezależności. Lift jest symetryczny, więc nie mówi o~kierunku reguły. \emph{Conviction}~\cite{brin97} jest kierunkowa: porównuje, jak często $Y$ \emph{nie} występuje w~ogóle, z~tym, jak często nie występuje mimo $X$; reguła zawsze prawdziwa ($\conf=1$) ma conviction $\infty$. W~projekcie przyjęto dodatkowo $\conv=1$, gdy $\supp(Y)=1$ (wyrażenie $0/0$; reguła o~elemencie obecnym w~każdym newsie nic nie mówi).
+
+Reguła jest wyznaczana, gdy $\supp(X\cup Y)\ge s_{\min}$ i~$\conf\ge c_{\min}$. Wśród słów w~tekstach wiele reguł o~wysokiej ufności wynika tylko z~tego, że $Y$ jest bardzo częste (np.~\elem{droga}); dlatego aplikacja pokazuje tylko reguły z~liftem większym od 1 i~sortuje je po lifcie.
+
+\subsection{Algorytm Apriori}
+Liczba podzbiorów $I$ rośnie wykładniczo, więc nie da się policzyć wsparcia wszystkich. Algorytm Apriori~\cite{agrawal94} korzysta z~antymonotoniczności wsparcia: jeśli $X\subseteq Y$, to $\supp(X)\ge\supp(Y)$, czyli każdy podzbiór zbioru częstego jest częsty. Zbiory częste wyznacza się poziomami: z~częstych zbiorów $(k-1)$-elementowych $L_{k-1}$ powstają kandydaci $C_k$, a~potem tylko dla nich liczy się wsparcie (alg.~\ref{alg:apriori}).
+
+\begin{algorithm}[H]
+\caption{Apriori: zbiory częste poziom po poziomie}\label{alg:apriori}
+\begin{algorithmic}[1]
+\Require transakcje $T$, próg wsparcia $s_{\min}$, maksymalna długość $k_{\max}$
+\Ensure zbiory częste $L_1\cup L_2\cup\dots$
+\State $L_1\gets\{\{i\}: \supp(\{i\})\ge s_{\min}\}$
+\State $k\gets 2$
+\While{$L_{k-1}\neq\emptyset$ \textbf{i} $k\le k_{\max}$}
+  \State \textbf{łączenie:} $C_k\gets\{A\cup B: A,B\in L_{k-1}$ mają wspólne pierwsze $k-2$ elementy$\}$
+  \State \textbf{przycinanie:} usuń z~$C_k$ zbiory, których któryś podzbiór $(k-1)$-elementowy $\notin L_{k-1}$
+  \State \textbf{zliczanie:} $L_k\gets\{c\in C_k: \supp(c)\ge s_{\min}\}$
+  \State $k\gets k+1$
+\EndWhile
+\State \Return $\bigcup_k L_k$
+\end{algorithmic}
+\end{algorithm}
+
+Z~każdego zbioru częstego $Z$, $|Z|\ge 2$, powstają reguły $X\rightarrow Z\setminus X$ dla wszystkich niepustych $X\subsetneq Z$; wsparcia potrzebne do ufności i~liftu są już policzone, bo podzbiory zbioru częstego też są częste.
+
+\subsection{Wyszukiwanie pełnotekstowe i~Apache Solr}
+Apache Solr~\cite{solr} to serwer wyszukiwania oparty na bibliotece Lucene. Dokumenty mają pola o~zadanych typach; pola tekstowe przechodzą przez \emph{analizator} (podział na tokeny, filtry), a~wynik trafia do \emph{indeksu odwróconego}, który dla każdego termu przechowuje listę zawierających go dokumentów~\cite{manning}. W~języku polskim jedno słowo ma wiele form (\emph{obwodnica, obwodnicy, obwodnicą}), więc analizator sprowadza formy do lematu słownikiem morfologicznym Morfologik. Dzięki temu zapytanie \enquote{obwodnica} znajduje i~podświetla wszystkie formy. Solr filtruje też dokumenty po polach (kategoria, data, źródło) i~zlicza ich wartości (fasety), co aplikacja wykorzystuje do wyboru podzbioru newsów.
+
+\subsection{Lematyzacja i~części mowy}
+Bez sprowadzenia słów do lematów każda forma byłaby osobnym elementem i~wsparcie rozkładałoby się na kilka form. Transakcje buduje więc model spaCy \texttt{pl\_core\_news\_sm}~\cite{spacy}, który dla każdego tokenu wyznacza lemat i~część mowy. Do transakcji trafiają tylko rzeczowniki, przymiotniki i~nazwy własne: niosą treść newsa, a~czasowniki i~słowa funkcyjne łączyłyby niemal wszystko ze wszystkim.
+
+% =====================================================================================
+\section{Wykorzystane metody i narzędzia}
+
+\begin{table}[H]
+\centering\small
+\caption{Narzędzia i~usługi użyte w~projekcie.}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Element & Rozwiązanie \\
+\midrule
+Język, środowisko & Python~3.14, środowisko wirtualne \texttt{.venv}, Linux (Arch) \\
+Baza dokumentów & Apache Solr~10.1 w~trybie SolrCloud, kolekcja \texttt{rynek}, analizator Morfologik (moduł \texttt{analysis-extras}) \\
+Automat & timer i~usługa systemd: pobieranie co godzinę, nadrabianie przebiegów po wyłączeniu komputera \\
+Pobieranie & \texttt{httpx} (warunkowe pobieranie RSS: \texttt{ETag}, \texttt{If-Modified-Since}), parser XML i~HTML z~biblioteki standardowej \\
+Archiwum & Wayback Machine: interfejs CDX (lista kopii) i~surowe kopie kanału \\
+Przetwarzanie tekstu & spaCy~3.8, model \texttt{pl\_core\_news\_sm}, słownik fraz \texttt{data/frazy.json} \\
+Apriori & własna implementacja (\texttt{assoc/apriori.py}); \texttt{efficient-apriori} tylko w~testach zgodności \\
+Serwer aplikacji & FastAPI + uvicorn \\
+Interfejs & HTML/CSS/JavaScript (moduły ES), D3~7.9 (\texttt{d3-force}, osie, skale) \\
+Testy & \texttt{unittest} --- 31 testów (Apriori, parsowanie RSS i~stron, import z~Wayback, transakcje słów, API) \\
+Dokumentacja & \LaTeX{} (Tectonic) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Przepływ danych.} Rys.~\ref{fig:przeplyw} pokazuje drogę newsa od kanału RSS do aplikacji.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=6mm and 9mm, font=\small,
+  blok/.style={draw=gray!60, rounded corners=3pt, fill=gray!6, align=center, minimum height=10mm, text width=27mm},
+  baza/.style={blok, cylinder, shape border rotate=90, aspect=.18, fill=akcent!10, draw=akcent!70, text width=22mm},
+  strz/.style={-{Stealth[length=2mm]}, gray!70, thick}]
+\node[blok] (rss) {kanał RSS\\(co godzinę)};
+\node[blok, below=of rss] (wb) {Wayback Machine\\(kopie od 2024)};
+\node[blok, right=of rss, yshift=-8mm] (art) {strona artykułu\\treść i~tagi};
+\node[baza, right=of art] (solr) {Solr\\\texttt{rynek}};
+\node[blok, above=of solr, text width=36mm] (nlp) {spaCy + słownik fraz\\$\rightarrow$ transakcje};
+\node[blok, right=of solr] (app) {aplikacja\\Apriori + D3};
+\node[blok, below=of solr] (plik) {plik JSON\\(ocena 3.0)};
+\draw[strz] (rss) -- (art);
+\draw[strz] (wb) -- (art);
+\draw[strz] (art) -- (solr);
+\draw[strz] (solr.north west) to[bend left=20] (nlp.west);
+\draw[strz] (nlp.east) to[bend left=20] (solr.north east);
+\draw[strz] (solr) -- node[above, font=\scriptsize, text=gray]{filtry} (app);
+\draw[strz] (solr) -- (plik);
+\draw[strz, dashed] (plik.east) -| node[right, pos=.75, font=\scriptsize, text=gray]{gdy Solr nie działa} (app.south);
+\end{tikzpicture}
+\caption{Przepływ danych w~projekcie.}
+\label{fig:przeplyw}
+\end{figure}
+
+% =====================================================================================
+\section{Implementacja}
+
+\subsection{Struktura projektu}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Plik & Zawartość \\
+\midrule
+\texttt{harvest.py} & jeden przebieg automatu: RSS, nowe artykuły, zapis do Solr i~do logu \\
+\texttt{wayback.py} & import starych kopii kanału z~Wayback Machine (wznawialny) \\
+\texttt{przelicz.py} & przeliczenie transakcji w~Solr (po zmianie słownika fraz) i~eksport pliku dla oceny 3.0 \\
+\texttt{ingest/} & parsowanie RSS i~stron artykułów, klient Solr \\
+\texttt{nlp/items.py} & budowa transakcji: lematyzacja, frazy, numery dróg, słowa pomijane \\
+\texttt{assoc/apriori.py} & algorytm Apriori i~reguły z~miarami \\
+\texttt{app.py} & serwer FastAPI: reguły, newsy z~podświetleniem, fasety, stan, historia, ręczne pobranie \\
+\texttt{static/} & interfejs: graf, wykres, tabela, przebieg Apriori, dane \\
+\texttt{solr/conf/} & schemat i~konfiguracja kolekcji \\
+\texttt{deploy/}, \texttt{scripts/} & jednostki systemd, skrypt instalacyjny, kandydaci do słownika fraz \\
+\texttt{tests/} & testy jednostkowe \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Solr: schemat kolekcji}
+Identyfikatorem dokumentu jest adres artykułu, więc ten sam news z~kanału i~z~kopii w~Wayback Machine zapisuje się raz. Pola tekstowe (\texttt{tytul}, \texttt{lead}, \texttt{tresc}) są kopiowane do pola \texttt{tekst\_pl}, po którym działa wyszukiwanie (parser \texttt{edismax}); podświetlanie trafień działa na polach źródłowych. Gotowe transakcje są w~polach \texttt{elementy\_lead} i~\texttt{elementy\_tresc}, więc aplikacja nie lematyzuje tekstu przy każdym zapytaniu.
+
+\begin{lstlisting}[language=XML,numbers=none]
+<fieldType name="text_pl" class="solr.TextField" positionIncrementGap="100">
+  <analyzer>
+    <tokenizer name="standard"/>
+    <filter name="morfologik"/>
+    <filter name="lowercase"/>
+    <filter name="removeDuplicates"/>
+  </analyzer>
+</fieldType>
+\end{lstlisting}
+
+\begin{table}[H]
+\centering\small
+\caption{Pola kolekcji \texttt{rynek}.}
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+Pole & Typ & Zawartość \\
+\midrule
+\texttt{id} & string & adres artykułu (znormalizowany) \\
+\texttt{tytul}, \texttt{lead}, \texttt{tresc} & text\_pl & tytuł, lead z~kanału, pełna treść ze strony \\
+\texttt{data}, \texttt{pobrano} & date & data publikacji, czas zapisu \\
+\texttt{kategoria} & string & kategoria z~kanału \\
+\texttt{tagi}, \texttt{geotagi} & string[] & tagi redakcji i~tagi miejsc ze strony artykułu \\
+\texttt{zrodlo} & string & \texttt{rss} albo \texttt{wayback} \\
+\texttt{elementy\_lead}, \texttt{elementy\_tresc} & string[] & transakcje: z~tytułu i~leadu, z~pełnego tekstu \\
+\texttt{tekst\_pl} & text\_pl & kopia pól tekstowych, tylko do wyszukiwania \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Automat pobierania}
+Timer systemd uruchamia \texttt{harvest.py} co godzinę (z~losowym opóźnieniem do 5~minut); opcja \texttt{Persistent=true} nadrabia przebieg, który wypadł, gdy komputer był wyłączony, a~usługa pobierania uruchamia Solr, jeśli nie działa. Jeden przebieg:
+\begin{enumerate}
+  \item pobiera kanał warunkowo (\texttt{If-None-Match}, \texttt{If-Modified-Since}); odpowiedź 304 kończy przebieg;
+  \item odrzuca newsy, których identyfikatory już są w~Solr;
+  \item dla każdego nowego newsa, co 1~s, pobiera stronę artykułu i~wyciąga treść oraz tagi; artykuł usunięty (404) zostaje z~samym leadem, a~chwilowy błąd serwera zostawia news do następnego przebiegu;
+  \item zapisuje nowe dokumenty w~Solr, wylicza dla nich transakcje i~dopisuje linię do \texttt{logs/\allowbreak pobrania.jsonl} (nowe, duplikaty, bez treści, błędy, liczba dokumentów w~Solr).
+\end{enumerate}
+Historię przebiegów pokazuje zakładka \emph{Dane} w~aplikacji; przycisk \emph{Pobierz teraz} uruchamia przebieg ręcznie.
+
+\subsection{Import z~Wayback Machine}
+Kanał zawiera tylko ostatni tydzień, więc po kilku tygodniach działania automatu byłoby za mało danych. Interfejs CDX Wayback Machine zwraca listę zapisanych kopii kanału; parametr \texttt{collapse=digest} pomija kopie o~identycznej treści. Każda kopia (pobrana w~wersji surowej, adres z~przyrostkiem \texttt{id\_}) przechodzi tę samą ścieżkę co bieżący kanał, z~polem \texttt{zrodlo=wayback}. Zrobione kopie są zapisywane w~pliku stanu, więc przerwany import można wznowić, a~kopie z~błędem (np.~503 z~archiwum) wracają przy następnym uruchomieniu. \dopisac{liczba kopii, liczba dodanych newsów, ile artykułów już nie istnieje}
+
+\subsection{Transakcje słów}
+Funkcja \texttt{extract} w~\texttt{nlp/items.py} zamienia tekst newsa na zbiór elementów:
+\begin{enumerate}
+  \item \textbf{Nazwy ze słownika.} Warianty nazw ze słownika \texttt{data/frazy.json} (np.~\enquote{Generalna Dyrekcja Dróg Krajowych i~Autostrad}, \enquote{GDDKiA}) dają jeden element i~są usuwane z~tekstu przed analizą. Numery dróg rozpoznaje wyrażenie regularne (\elem{A1}, \elem{S7}, \elem{DK12}; \enquote{S12/S17} daje dwa elementy).
+  \item \textbf{Lematyzacja.} spaCy wyznacza lemat i~część mowy każdego tokenu. Model sporadycznie myli lemat rzadkiej formy (\enquote{obwodnicy}~$\rightarrow$~\enquote{obwodnika}) i~nie lematyzuje rzeczowników z~wielkiej litery na początku zdania. Dlatego każda forma dostaje lemat, który model przypisał jej najczęściej w~całym korpusie (głosowanie), a~słownik pozwala poprawić pojedyncze lematy ręcznie.
+  \item \textbf{Frazy.} Para rzeczownik + przymiotnik ze słownika (np.~\elem{droga ekspresowa}, \elem{linia kolejowa}, \elem{transformacja energetyczna}) daje jeden element zamiast dwóch słów.
+  \item \textbf{Filtrowanie.} Zostają rzeczowniki, przymiotniki i~nazwy własne o~długości co najmniej 3 znaków, bez cyfr, spoza listy słów pustych spaCy i~listy dziedzinowej (np.~\elem{rok}, \elem{mln}, \elem{zł}, \elem{nowy}, \elem{kolejny}).
+\end{enumerate}
+Słownik fraz powstał półautomatycznie: skrypt \texttt{scripts/frazy\_kandydaci.py} wypisuje najczęstsze nazwy, pary rzeczownik + przymiotnik i~podejrzane nazwy własne, a~autor zatwierdza wybrane. Po zmianie słownika polecenie \texttt{przelicz.py} odświeża transakcje wszystkich dokumentów w~Solr.
+
+\dopisac{przykład: tytuł newsa i~jego transakcja; średnia liczba elementów w~transakcji dla leadu i~pełnego tekstu}
+
+\subsection{Algorytm Apriori}
+Implementacja w~\texttt{assoc/apriori.py} liczy wsparcie na reprezentacji pionowej: każdy zbiór częsty pamięta liczbę całkowitą, której bit $i$ oznacza obecność zbioru w~transakcji $i$. Wsparcie kandydata powstałego z~dwóch rodziców to liczba jedynek w~iloczynie bitowym ich masek, bez ponownego przeglądania transakcji. Fragment pętli jednego poziomu:
+\begin{lstlisting}
+by_prefix = defaultdict(list)
+for c in sorted(frequent):
+    by_prefix[c[:-1]].append(c)
+candidates, pruned = [], []
+for group in by_prefix.values():
+    for a, b in combinations(group, 2):  # łączenie: wspólny prefiks k-2
+        c = a + b[-1:]
+        if all(c[:i] + c[i + 1:] in frequent for i in range(k - 2)):
+            candidates.append((c, a, b))
+        else:                            # przycinanie: podzbiór nie jest częsty
+            pruned.append(c)
+new_bits, frequent, rejected = {}, {}, {}
+for c, a, b in candidates:
+    cb = bits[a] & bits[b]               # transakcje zawierające oba zbiory
+    cnt = cb.bit_count()
+    if cnt / n >= min_support:
+        frequent[c], new_bits[c] = cnt, cb
+    else:
+        rejected[c] = cnt
+\end{lstlisting}
+Podzbiory bez elementów $a_{k-2}$ i~$b_{k-2}$ to rodzice $a$ i~$b$, więc przy przycinaniu sprawdza się tylko pozostałe $k-2$ podzbiory. Dla każdego poziomu algorytm zapisuje liczbę kandydatów, odrzuconych przy przycinaniu i~przez wsparcie, czas oraz przykłady; z~tych danych korzysta widok \emph{Apriori krok po kroku}.
+
+\paragraph{Zgodność.} Zbiory częste i~reguły (z~wszystkimi miarami) są porównywane w~testach z~wynikami biblioteki \texttt{efficient-apriori}~\cite{efficientapriori}: na przykładzie z~podręcznika~\cite{han}, na 25~losowych zbiorach transakcji i~na przypadkach brzegowych (brak transakcji, żaden zbiór częsty, długość 1).
+
+\paragraph{Zabezpieczenia.} Przy małym podzbiorze newsów (np.~wynik wyszukiwania z~kilkoma newsami) nawet niski próg wsparcia przepuszcza zbiory obecne w~jednym newsie, a~z~każdego takiego newsa powstają tysiące reguł. Aplikacja podnosi więc próg tak, by zbiór częsty wystąpił w~co najmniej 2 newsach: $s=\max(s_{\min}, 2/n)$, i~informuje o~tym. Dla pełnego tekstu, gdzie transakcje mają po kilkadziesiąt elementów, próg wsparcia ma dolną granicę 5\%.
+
+\subsection{Serwer aplikacji}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Endpoint & Działanie \\
+\midrule
+\texttt{POST /api/apriori} & filtry (źródło, wariant transakcji, kategorie, daty, kanał, zapytanie) i~progi $\rightarrow$ reguły z~liftem $>1$, liczności elementów, przebieg poziomów \\
+\texttt{POST /api/newsy} & newsy zawierające wszystkie elementy reguły, z~podświetleniem słów (\texttt{hl}, znaczniki \texttt{<mark>}) \\
+\texttt{GET /api/fasety} & kategorie z~liczbą newsów, kanały, zakres dat \\
+\texttt{GET /api/stan}, \texttt{/api/historia} & stan Solr, pliku i~importu; historia przebiegów automatu \\
+\texttt{POST /api/pobierz} & ręczny przebieg automatu \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Filtry z~interfejsu stają się zapytaniem Solr: kategorie --- parser \texttt{terms}, daty i~kanał --- zapytania filtrujące (\texttt{fq}), wyszukiwanie --- \texttt{edismax} po polu \texttt{tekst\_pl} z~operatorem AND. Gdy Solr nie odpowiada, te same filtry działają na pliku \texttt{data/artykuly.json} (wyszukiwanie wtedy tylko w~tytułach).
+
+\subsection{Aplikacja i~wizualizacja}
+Aplikacja działa w~przeglądarce (\texttt{.venv/bin/python app.py}). Ekran dzieli się na trzy części:
+\begin{itemize}
+  \item \textbf{lewy panel} --- źródło (Solr albo plik), wariant transakcji (tytuł i~lead albo pełny tekst), wyszukiwanie pełnotekstowe, kategorie z~liczbą newsów, zakres dat, kanał oraz progi: wsparcie, ufność i~maksymalna długość zbioru. Reguły liczą się od nowa po każdej zmianie;
+  \item \textbf{środek} --- pięć widoków:
+  \begin{itemize}
+    \item \emph{Graf} --- graf asocjacji N reguł o~najwyższym lifcie: węzeł to słowo (rozmiar --- wsparcie), strzałka to reguła (grubość --- ufność, kolor --- lift); reguły z~kilkoma poprzednikami łączą się przez mały węzeł pośredni. Najechanie podświetla reguły słowa, kliknięcie słowa zawęża graf do jego sąsiedztwa, kliknięcie strzałki otwiera regułę;
+    \item \emph{Wykres} --- wszystkie reguły jako punkty: wsparcie (skala logarytmiczna) i~ufność, kolor --- lift;
+    \item \emph{Reguły} --- tabela z~sortowaniem po każdej mierze i~wyszukiwaniem;
+    \item \emph{Apriori krok po kroku} --- dla każdego poziomu lejek: kandydaci, odrzuceni przy przycinaniu, odrzuceni przez wsparcie, zbiory częste, z~przykładami;
+    \item \emph{Dane} --- stan Solr, automatu, pliku i~importu oraz historia pobrań;
+  \end{itemize}
+  \item \textbf{prawy panel} --- po wybraniu reguły: opis słowny (\enquote{W~67\% newsów, w~których jest \ldots}), miary i~newsy z~podświetlonymi słowami we wszystkich formach (podświetlanie Solr z~analizatorem Morfologik).
+\end{itemize}
+Interfejs ma motyw jasny i~ciemny, obsługę klawiaturą (w~tym grafu) i~układ dla wąskich ekranów.
+
+\dopisac{zrzuty ekranu: graf, panel reguły z~newsami, wykres, Apriori krok po kroku}
+
+\subsection{Problemy napotkane w~trakcie}
+\paragraph{Pamięć.} Laptop ma 3,7~GB RAM, a~Solr ok.~450~MB. Podczas importu z~Wayback Machine jądro zabiło Solr z~powodu braku pamięci: lematyzacja pełnych tekstów trzymała w~pamięci wszystkie przetworzone dokumenty spaCy naraz (szczyt ok.~690~MB). Po zmianie na dwa przebiegi strumieniowe (najpierw głosowanie lematów, potem budowa transakcji) i~mniejsze porcje szczyt spadł do ok.~285~MB i~nie rośnie z~liczbą newsów. Usługa Solr uruchamia się teraz ponownie sama, a~przy braku pamięci jądro zabija najpierw przebieg pobierania, nie Solr.
+
+\paragraph{Wayback Machine.} Archiwum często odpowiada błędem 503; kopie z~błędem nie są oznaczane jako zrobione i~wracają przy ponownym uruchomieniu importu.
+
+% =====================================================================================
+\section{Wyniki}
+
+\subsection{Zebrane dane}
+\dopisac{liczba newsów (RSS i~Wayback), okres, newsy bez pełnej treści, liczba newsów w~kategoriach, przyrost w~czasie (wykres), średnia długość transakcji}
+
+\subsection{Najciekawsze reguły}
+\dopisac{tabela reguł o~najwyższym lifcie przy domyślnych progach z~wsparciem, ufnością, liftem i~conviction; omówienie, co mówią o~tematyce portalu}
+
+\subsection{Tytuł i~lead a~pełny tekst}
+\dopisac{porównanie wariantów transakcji: liczba elementów, zbiorów częstych i~reguł, czas, przykłady reguł widocznych tylko w~jednym wariancie}
+
+\subsection{Reguły w~kategoriach}
+\dopisac{reguły dla wybranych kategorii (drogi, kolej, porty), różnice między kategoriami}
+
+\subsection{Przebieg algorytmu i~progi}
+\dopisac{tabela poziomów Apriori dla domyślnych progów; wpływ progu wsparcia i~ufności na liczbę reguł i~czas}
+
+% =====================================================================================
+\section{Podsumowanie}
+\dopisac{wnioski z~reguł, ocena metody, ograniczenia (lematyzacja, słownik fraz, wielkość korpusu), możliwe rozszerzenia}
+
+\begin{thebibliography}{9}
+\bibitem{agrawal93} R.~Agrawal, T.~Imieliński, A.~Swami, \enquote{Mining association rules between sets of items in large databases}, \emph{Proc. ACM SIGMOD}, 1993, s.~207--216.
+\bibitem{agrawal94} R.~Agrawal, R.~Srikant, \enquote{Fast algorithms for mining association rules}, \emph{Proc. 20th VLDB}, 1994, s.~487--499.
+\bibitem{brin97} S.~Brin, R.~Motwani, J.~D. Ullman, S.~Tsur, \enquote{Dynamic itemset counting and implication rules for market basket data}, \emph{Proc. ACM SIGMOD}, 1997, s.~255--264.
+\bibitem{han} J.~Han, M.~Kamber, J.~Pei, \emph{Data Mining: Concepts and Techniques}, wyd.~3, Morgan Kaufmann, 2012.
+\bibitem{manning} C.~D. Manning, P.~Raghavan, H.~Schütze, \emph{Introduction to Information Retrieval}, Cambridge University Press, 2008.
+\bibitem{solr} Apache Software Foundation, \emph{Apache Solr Reference Guide}, \url{https://solr.apache.org/guide/}.
+\bibitem{spacy} Explosion, \emph{spaCy: Industrial-strength Natural Language Processing}, \url{https://spacy.io/}.
+\bibitem{efficientapriori} T.~Odland, \emph{efficient-apriori}, \url{https://github.com/tommyod/Efficient-Apriori}.
+\end{thebibliography}
+
+\end{document}
