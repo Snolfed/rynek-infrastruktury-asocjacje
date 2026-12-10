@@ -11,8 +11,9 @@ import { renderData } from "./data.js";
 
 // Domyślne progi dobrane na zebranych newsach; pełne teksty mają dużo więcej słów, więc wyższe.
 const DEFAULTS = {
-  lead: { min_support: 0.02, min_confidence: 0.5, max_length: 3 },
-  tresc: { min_support: 0.1, min_confidence: 0.6, max_length: 3 },
+  // dobrane na 1650 newsach: ok. 200 reguł (lead) i 350 (pełny tekst), obliczenia poniżej 0,5 s
+  lead: { min_support: 0.01, min_confidence: 0.5, max_length: 3 },
+  tresc: { min_support: 0.15, min_confidence: 0.7, max_length: 3 },
 };
 const SUPPORT_RANGE = { lead: [0.005, 0.2, 0.005], tresc: [0.05, 0.5, 0.01] };
 const TABS = ["graf", "wykres", "reguly", "kroki", "dane"];

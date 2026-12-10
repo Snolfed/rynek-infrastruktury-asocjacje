@@ -77,10 +77,18 @@ def extract(texts, phrases=None):
             if t.i in used or t.is_stop or t.pos_ not in POS or ROAD.fullmatch(t.text):
                 continue
             lem = lemma(t)
+            if t.pos_ == "ADJ" and lem.endswith("ć"):
+                continue  # imiesłów („związany”, „planowany”): spaCy daje bezokolicznik, a czasowników nie bierzemy
             if len(lem) >= 3 and lem.lower() not in ph["pomijane"] and not re.search(r"[\d/]", lem):
                 items.add(lem)
         out.append(clean_items(items))
-    return out
+
+    # to samo słowo jako nazwa własna i pospolita („Mirbud”/„mirbud”, „Warszawa”/„warszawa”): zapis najczęstszy.
+    # shortcut: automat przelicza tylko nowe newsy, więc ujednolica w ich obrębie; pełne przelicz.py — w całym korpusie
+    best = {}
+    for i, _ in Counter(i for items in out for i in items).most_common():
+        best.setdefault(i.lower(), i)
+    return [clean_items(best[i.lower()] for i in items) for items in out]
 
 
 def transactions(docs, phrases=None):

@@ -1,5 +1,5 @@
 {
-  "_opis": "Słownik do budowy transakcji. nazwy: wyrażenie regularne (bez rozróżniania wielkości liter) -> jedna nazwa, dopasowywane w tekście przed spaCy. pary: 'lemat rzeczownika + lemat przymiotnika' -> fraza. lematy: poprawki form podstawowych i ujednolicenie nazw. pomijane: słowa zbyt ogólne, by tworzyć reguły.",
+  "_opis": "Słownik do budowy transakcji. nazwy: wyrażenie regularne (bez rozróżniania wielkości liter) -> jedna nazwa, dopasowywane w tekście przed spaCy. pary: 'lemat rzeczownika + lemat przymiotnika' -> fraza. lematy: poprawki form podstawowych i ujednolicenie nazw. pomijane: słowa zbyt ogólne, by tworzyć reguły. Pusta nazwa usuwa dopasowanie z tekstu (np. nazwa portalu).",
   "nazwy": {
     "generaln\\w* dyrekcj\\w* dróg krajowych i autostrad|\\bgddkia\\b": "GDDKiA",
     "pkp polski\\w* lini\\w* kolejow\\w*|\\bpkp plk\\b": "PKP PLK",
@@ -13,7 +13,17 @@
     "krajow\\w* plan\\w* odbudowy|\\bkpo\\b": "KPO",
     "zezwoleni\\w* na realizację inwestycji drogowej|\\bzrid\\b": "ZRID",
     "warmińsko-mazursk\\w*": "warmińsko-mazurskie",
-    "kujawsko-pomorsk\\w*": "kujawsko-pomorskie"
+    "kujawsko-pomorsk\\w*": "kujawsko-pomorskie",
+    "\\bdariusz\\w* klimczak\\w*": "Dariusz Klimczak",
+    "\\bdonald\\w* tusk\\w*": "Donald Tusk",
+    "krajow\\w* izb\\w* odwoławcz\\w*|\\bkio\\b": "KIO",
+    "\\brail baltic\\w*": "Rail Baltica",
+    "\\bbaltic hub\\w*": "Baltic Hub",
+    "doln\\w* śląsk\\w*": "Dolny Śląsk",
+    "\\bmostostal\\w* warszaw\\w*": "Mostostal Warszawa",
+    "\\brynk?\\w* infrastruktury\\b": "",
+    "\\bna łamach\\b": "",
+    "\\btermin\\w* składania ofert\\b": "termin składania ofert"
   },
   "pary": {
     "droga ekspresowy": "droga ekspresowa",
@@ -26,7 +36,12 @@
     "port morski": "port morski",
     "dworzec kolejowy": "dworzec kolejowy",
     "transformacja energetyczny": "transformacja energetyczna",
-    "wynik finansowy": "wynik finansowy"
+    "wynik finansowy": "wynik finansowy",
+    "decyzja środowiskowy": "decyzja środowiskowa",
+    "elektrownia jądrowy": "elektrownia jądrowa",
+    "trasa tramwajowy": "trasa tramwajowa",
+    "postępowanie przetargowy": "postępowanie przetargowe",
+    "robota budowlany": "roboty budowlane"
   },
   "lematy": {
     "porr": "PORR",
@@ -80,6 +95,16 @@
     "czwartek",
     "piątek",
     "sobota",
-    "niedziela"
+    "niedziela",
+    "łam",
+    "numer",
+    "fragment",
+    "analogiczny",
+    "sam",
+    "koniec",
+    "uwaga",
+    "przypadek",
+    "kilometrowy",
+    "długość"
   ]
 }

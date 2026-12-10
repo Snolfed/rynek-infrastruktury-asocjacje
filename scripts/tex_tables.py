@@ -19,8 +19,8 @@ from app import SOLR, AprioriRequest, run_apriori  # noqa: E402
 OUT = ROOT / "docs" / "generated"
 DATA = ROOT / "docs" / "data"
 # shortcut: te same progi co DEFAULTS w static/js/main.js, przepisane ręcznie; zmieniać w obu miejscach
-DEFAULTS = {"lead": dict(min_support=0.02, min_confidence=0.5, max_length=3),
-            "tresc": dict(min_support=0.1, min_confidence=0.6, max_length=3)}
+DEFAULTS = {"lead": dict(min_support=0.01, min_confidence=0.5, max_length=3),
+            "tresc": dict(min_support=0.15, min_confidence=0.7, max_length=3)}
 TOP = {"lead": 15, "tresc": 10}
 MIN_CATEGORY = 50  # kategorie z mniejszą liczbą newsów dają za mało reguł do porównania
 GRID_SUPPORT = [0.005, 0.01, 0.02, 0.03, 0.05, 0.1]

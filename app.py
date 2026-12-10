@@ -48,7 +48,7 @@ class Filters(BaseModel):
 
 
 class AprioriRequest(Filters):
-    min_support: float = Field(0.02, gt=0, le=1)
+    min_support: float = Field(0.01, gt=0, le=1)
     min_confidence: float = Field(0.5, ge=0, le=1)
     max_length: int = Field(3, ge=2, le=6)
 

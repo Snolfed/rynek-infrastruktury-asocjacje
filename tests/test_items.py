@@ -57,6 +57,18 @@ class ExtractTest(unittest.TestCase):
         self.assertIn("wykonawca", lead[0])
         self.assertNotIn("wykonawcy", lead[0])
 
+    def test_participles_dropped_and_case_unified(self):
+        lead = extract(["Prace związane z budową trwają w Warszawie.", "Warszawa ogłosiła przetarg.",
+                        "Spółka Mirbud wygrała przetarg.", "Firma Mirbud podpisała umowę."], self.ph)
+        self.assertNotIn("związać", lead[0])
+        flat = {i for t in lead for i in t}
+        self.assertEqual({i for i in flat if i.lower() in ("warszawa", "mirbud")}, {"Warszawa", "Mirbud"})
+
+    def test_empty_name_removes_portal_name(self):
+        (items,) = extract(["Jak informowaliśmy na łamach Rynku Infrastruktury, ruszył przetarg."], self.ph)
+        self.assertFalse({"łam", "rynek", "infrastruktura", "Rynek", "Infrastruktura"} & set(items))
+        self.assertIn("przetarg", items)
+
 
 if __name__ == "__main__":
     unittest.main()
